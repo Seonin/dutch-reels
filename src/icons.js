@@ -1,0 +1,13 @@
+import bookmark from 'lucide-static/icons/bookmark.svg?raw';
+import soundOn from 'lucide-static/icons/volume-2.svg?raw';
+import soundOff from 'lucide-static/icons/volume-x.svg?raw';
+import auto from 'lucide-static/icons/chevrons-down.svg?raw';
+import grid from 'lucide-static/icons/layout-grid.svg?raw';
+import close from 'lucide-static/icons/x.svg?raw';
+import back from 'lucide-static/icons/arrow-left.svg?raw';
+import play from 'lucide-static/icons/play.svg?raw';
+import check from 'lucide-static/icons/check.svg?raw';
+import right from 'lucide-static/icons/chevron-right.svg?raw';
+import up from 'lucide-static/icons/chevron-up.svg?raw';
+const clean = (s) => s.slice(s.indexOf('<svg')).replace('<svg', '<svg aria-hidden="true"').trim();
+export const icon = Object.fromEntries(Object.entries({ bookmark, soundOn, soundOff, auto, grid, close, back, play, check, right, up }).map(([k, v]) => [k, clean(v)]));

@@ -1,0 +1,1 @@
+{ "name": "Nederlands in reels", "short_name": "NL Reels", "lang": "nl", "start_url": "/", "display": "standalone", "background_color": "#eae1ca", "theme_color": "#eae1ca", "icons": [ { "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" } ] }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nederlands in reels</title>
+<meta name="description" content="Korte video's om Nederlands A2 te oefenen: woorden, zinnen en examenvragen.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#eae1ca">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-title" content="NL Reels">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/icon-180.png" type="image/png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<h1 class="sr">Nederlands in reels</h1>
+<header class="top">
+  <button class="menu" id="open" type="button" aria-haspopup="dialog" aria-label="Alle thema's"></button>
+  <nav class="tabs" id="tabs" aria-label="Thema's"></nav>
+</header>
+<main class="feed" id="feed" tabindex="-1" aria-label="Reels"></main>
+<div class="foot">
+  <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Plaats in de video">
+  <button class="now" id="now" type="button" aria-haspopup="dialog"></button>
+</div>
+<button class="sound" id="sound" type="button" hidden></button>
+<p class="toast" id="toast" role="status"></p>
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="bar">
+    <button class="icon" id="back" type="button" aria-label="Terug naar thema's"></button>
+    <h2 id="sheet-title" tabindex="-1" autofocus>Thema's</h2>
+    <form method="dialog"><button class="icon" id="close" aria-label="Sluiten"></button></form>
+  </div>
+  <div class="body" id="body"></div>
+</dialog>
+<noscript>Zet JavaScript aan om de reels te bekijken.</noscript>
+</body>
+</html>
