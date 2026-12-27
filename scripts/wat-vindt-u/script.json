@@ -1,0 +1,53 @@
+{
+  "title": "Wat vindt u? Waarom?",
+  "deck": "wat-vindt-u",
+  "source": "dutch-vocabulary: Zinnen > Wat vindt u? Waarom?",
+  "voice": "Xander",
+  "rate": 150,
+  "beats": [
+    { "type": "intro", "title": "Wat vindt u? Waarom?", "section": "", "scene": "vrager", "say": [
+      "Wat vindt u van het weer in Nederland?",
+      "Niet leuk, zegt u misschien.",
+      "Maar dat is maar een half antwoord.",
+      "Op het examen hoort u vaak: vertel ook waarom." ] },
+    { "type": "uitleg", "title": "Mening en reden", "section": "Uitleg", "scene": "park", "say": [
+      "Een goed antwoord heeft twee delen.",
+      "Deel één is uw mening. Ik vind het mooi.",
+      "Deel twee is de reden. Want het is rustig.",
+      "Samen: ik vind het mooi, want het is rustig." ] },
+    { "type": "uitleg", "title": "Want of omdat?", "section": "Uitleg", "board": "omdat", "say": [
+      "U mag ook omdat zeggen. Maar let op het werkwoord.",
+      "Na want blijft de zin gewoon. Want het is rustig.",
+      "Na omdat gaat het werkwoord naar het einde. Omdat het rustig is." ] },
+    { "type": "uitleg", "title": "Woorden voor uw mening", "section": "Uitleg", "board": "woorden", "say": [
+      "Met deze woorden geeft u uw mening.",
+      "Leuk.", "Mooi.", "Lekker.", "Spannend.", "Vervelend.", "Saai.",
+      "Nu gaat u oefenen. U krijgt elf vragen. Geef eerst zelf antwoord." ] },
+    { "type": "vraag", "title": "Het weer in Nederland", "scene": "weer", "q": "Wat vindt u van het weer in Nederland? Vertel ook waarom.",
+      "a": "Ik *vind* het niet zo fijn,|_want_ het *regent* vaak|en het *is* koud." },
+    { "type": "vraag", "title": "De mooiste stad", "scene": "stad", "q": "Wat vindt u de mooiste stad? Vertel ook waarom.",
+      "a": "Ik *vind* Amsterdam de mooiste stad,|_want_ er *zijn* mooie grachten." },
+    { "type": "vraag", "title": "Fietsen", "scene": "fiets", "q": "Wat vindt u van fietsen? Vertel ook waarom.",
+      "a": "Ik *vind* fietsen leuk,|_want_ het *is* gezond|en goedkoop." },
+    { "type": "vraag", "title": "Nederlands eten", "scene": "eten", "hint": ["Ik vind … lekker,", "maar …"], "q": "Wat vindt u van Nederlands eten? Vertel wat u wel en niet lekker vindt.",
+      "a": "Ik *vind* bitterballen lekker,|_maar_ stamppot *vind* ik niet zo lekker." },
+    { "type": "vraag", "title": "Het openbaar vervoer", "scene": "trein", "q": "Wat vindt u van het openbaar vervoer? Vertel ook waarom.",
+      "a": "Ik *vind* de trein handig,|_want_ hij *is* sneller dan de auto.|_Maar_ hij *is* duur." },
+    { "type": "vraag", "title": "Uw werk", "scene": "werk", "q": "Wat vindt u van uw werk? Vertel ook waarom.",
+      "a": "Ik *vind* mijn werk leuk,|_want_ mijn collega’s *zijn* aardig." },
+    { "type": "vraag", "title": "Dieren", "scene": "hond", "q": "Wat vindt u van honden? Vertel ook waarom.",
+      "a": "Ik *vind* honden niet leuk,|_want_ ze *bijten* soms." },
+    { "type": "vraag", "title": "Een spannende film", "scene": "thriller", "q": "Wat voor films vindt u spannend? Vertel ook waarom.",
+      "a": "Ik *vind* thrillers spannend,|_want_ je *weet* niet wat er *gaat gebeuren*." },
+    { "type": "vraag", "title": "Uw examen", "scene": "examen", "q": "Wat vindt u van uw examen? Vertel ook waarom.",
+      "a": "Ik *vind* mijn examen spannend,|_want_ ik *wil* graag *slagen*." },
+    { "type": "vraag", "title": "In de file", "scene": "file", "q": "Wat vindt u van files? Vertel ook waarom.",
+      "a": "Ik *vind* files vervelend,|_want_ dan *kom* ik te laat op mijn werk." },
+    { "type": "vraag", "title": "De trein heeft vertraging", "scene": "vertraging", "q": "Wat vindt u vervelend als u met de trein reist? Vertel ook waarom.",
+      "a": "Ik *vind* het vervelend _als_ de trein vertraging *heeft*,|_want_ dan *moet* ik lang *wachten*." },
+    { "type": "einde", "title": "Nu u!", "section": "", "scene": "weer", "say": [
+      "Een mening, want, en een reden.",
+      "Dan is uw antwoord compleet.",
+      "Dus, nog één keer: wat vindt u van het weer in Nederland? En waarom?" ] }
+  ]
+}
