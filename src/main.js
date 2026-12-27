@@ -1,10 +1,11 @@
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/archivo/wght.css';
 import './style.css';
-import REELS from './reels.json';
+import ALL from './reels.json';
 import { THEMES, DECKS, themeOf } from './decks.js';
 import { store } from './store.js';
 import { icon } from './icons.js';
+import { GROUPS, EXAM, NONE, isOn, label as filterName, pick, matches } from './filter.js';
 
 const $ = (id) => document.getElementById(id);
 const feed = $('feed'), scrub = $('scrub'), sheet = $('sheet'), body = $('body');
@@ -12,10 +13,13 @@ const V = import.meta.env.VITE_CLIPS || '/v1';
 const src = (r) => `${V}/${r.id}.mp4`;
 const thumb = (r) => `${V}/${r.id}.jpg`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const indexOf = new Map(REELS.map((r, i) => [r.id, i]));
+const byId = new Map(ALL.map((r) => [r.id, r]));
 const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const SPEEDS = [1, 0.75, 0.5];
 
+let list = ALL;            // the reels in the feed: all of them, or the exam questions that fit the filter
+let filter = NONE;
+let shells = [];
 let current = -1;
 let soundOn = false;       // browsers only allow sound after a tap
 let muteChosen = false;    // the viewer turned the sound off on purpose
@@ -23,14 +27,34 @@ let held = calm.matches;   // the viewer paused on purpose
 let scrubbing = false;
 
 /* ---------- Reels: empty shells, filled only near the screen ---------- */
-const shells = REELS.map((r, i) => {
+const shell = (r, i) => {
   const el = document.createElement('article');
   el.className = `reel t-${r.type}`;
   el.dataset.i = i;
   el.setAttribute('aria-label', `${r.title}, ${DECKS[r.cat]}`);
   return el;
-});
-feed.append(...shells);
+};
+const at = (id) => list.findIndex((r) => r.id === id);
+
+/* Fill the feed with these reels and stand still at one of them. */
+function setList(next, f, id) {
+  list = next; filter = f;
+  store.set('filter', isOn(f) ? f : null);
+  for (const v of pool) { v.pause(); v.remove(); v.i = -1; }
+  current = -1;
+  shells = list.map(shell);
+  feed.replaceChildren(...shells);
+  const i = Math.max(0, at(id));
+  go(i);
+  activate(i);
+}
+/* Go to any reel. One that is not in the filtered feed turns the filter off. */
+function show(id) {
+  const i = at(id);
+  if (i < 0) return setList(ALL, NONE, id);
+  go(i);
+  activate(i);
+}
 
 const rail = (r) => `
   <div class="rail">
@@ -42,7 +66,7 @@ const rail = (r) => `
 const label = (s) => `${String(s).replace('.', ',')}×`;
 
 function fill(i) {
-  const el = shells[i], r = REELS[i];
+  const el = shells[i], r = list[i];
   if (!el || el.firstChild) return;
   el.innerHTML = `
     <div class="stage">
@@ -75,7 +99,7 @@ const oops = (i, on) => { const o = shells[i]?.querySelector('.oops'); if (o) o.
 const player = (i = current) => pool.find((v) => v.i === i);
 
 function mount(v, i) {
-  const r = REELS[i];
+  const r = list[i];
   v.pause();
   shells[v.i]?.classList.remove('busy', 'paused');
   fill(i);
@@ -88,10 +112,10 @@ function mount(v, i) {
 }
 
 function stagePool() {
-  const want = [current, current + 1, current - 1].filter((i) => i >= 0 && i < REELS.length);
+  const want = [current, current + 1, current - 1].filter((i) => i >= 0 && i < list.length);
   const free = pool.filter((v) => !want.includes(v.i));
   for (const i of want) if (!player(i)) mount(free.pop(), i);
-  for (let i = current - 3; i <= current + 3; i++) if (i >= 0 && i < REELS.length) fill(i);
+  for (let i = current - 3; i <= current + 3; i++) if (i >= 0 && i < list.length) fill(i);
   // Keep the page light: clear shells that are far away.
   for (const el of feed.querySelectorAll('.reel:not(:empty)')) if (Math.abs(el.dataset.i - current) > 6) el.replaceChildren();
 }
@@ -109,8 +133,8 @@ async function play(v = player()) {
 }
 
 function activate(i) {
-  if (i === current || !REELS[i]) return;
-  const old = player();
+  if (i === current || !list[i]) return;
+  const old = current >= 0 && player();
   if (old) { old.pause(); }
   current = i;
   if (!calm.matches) held = false;
@@ -119,7 +143,7 @@ function activate(i) {
   if (v.readyState) v.currentTime = 0;
   oops(i, false);
   shells.forEach((el, n) => { if (Math.abs(n - i) < 5) el.inert = n !== i; });
-  const r = REELS[i], theme = themeOf(r.cat);
+  const r = list[i], theme = themeOf(r.cat);
   store.visit(r.id, theme.id);
   history.replaceState(null, '', `#${r.id}`);
   footer(r);
@@ -135,7 +159,7 @@ function activate(i) {
 
 /* ---------- Time: scrub bar, captions, seen ---------- */
 function paint(t) {
-  const r = REELS[current], el = shells[current];
+  const r = list[current], el = shells[current];
   if (!scrubbing) { scrub.value = Math.round((t / r.dur) * 1000); }
   scrub.style.setProperty('--p', scrub.value / 1000);
   scrub.setAttribute('aria-valuetext', `${Math.round(t)} van ${Math.round(r.dur)} seconden`);
@@ -145,17 +169,17 @@ function paint(t) {
 }
 function tick(v) {
   paint(v.currentTime);
-  if (v.currentTime > REELS[current].dur * 0.8) store.see(REELS[current].id);
+  if (v.currentTime > list[current].dur * 0.8) store.see(list[current].id);
 }
 function ended(v) {
-  store.see(REELS[current].id);
-  if (store.get('auto') && !sheet.open && current < REELS.length - 1) return go(current + 1, true);
+  store.see(list[current].id);
+  if (store.get('auto') && !sheet.open && current < list.length - 1) return go(current + 1, true);
   v.currentTime = 0;
   play(v);
 }
 scrub.addEventListener('input', () => {
   scrubbing = true;
-  const v = player(), t = (scrub.value / 1000) * REELS[current].dur;
+  const v = player(), t = (scrub.value / 1000) * list[current].dur;
   if (v?.readyState) v.currentTime = Math.min(t, (v.duration || t) - 0.05);
   paint(t);
 });
@@ -197,7 +221,7 @@ function toggle() {
   if (held) { v.pause(); state(v, 'paused', true); } else play(v);
 }
 function save() {
-  const r = REELS[current], on = store.toggleSaved(r.id);
+  const r = list[current], on = store.toggleSaved(r.id);
   shells[current].querySelector('[data-do=save]').setAttribute('aria-pressed', on);
   toast(on ? 'Bewaard. Je vindt hem bij Thema\'s.' : 'Niet meer bewaard.');
 }
@@ -227,7 +251,7 @@ feed.addEventListener('click', (e) => {
   if (!soundOn && !muteChosen) return unlockSound();
   if (tapTimer) { // double tap saves, like on Instagram
     clearTimeout(tapTimer); tapTimer = 0;
-    if (!store.isSaved(REELS[current].id)) save();
+    if (!store.isSaved(list[current].id)) save();
     return;
   }
   if (held) return toggle();
@@ -238,7 +262,7 @@ $('sound').addEventListener('click', unlockSound);
 document.addEventListener('keydown', (e) => {
   if (sheet.open || e.target.closest('button,input')) return;
   if (e.key === ' ') { e.preventDefault(); toggle(); }
-  if (e.key === 'ArrowDown') { e.preventDefault(); go(Math.min(current + 1, REELS.length - 1), true); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); go(Math.min(current + 1, list.length - 1), true); }
   if (e.key === 'ArrowUp') { e.preventDefault(); go(Math.max(current - 1, 0), true); }
 });
 document.addEventListener('touchstart', () => {}, { passive: true }); // lets iPhones show pressed buttons
@@ -259,35 +283,41 @@ $('tabs').addEventListener('click', (e) => {
   if (!id) return;
   const theme = THEMES.find((t) => t.id === id);
   // Already in this theme: go to its start. Otherwise pick up where you left off.
-  const start = REELS.findIndex((r) => r.cat === theme.decks[0]);
-  const here = themeOf(REELS[current].cat).id === id;
-  go(here ? start : indexOf.get(store.get('at')[id]) ?? start);
+  const start = ALL.find((r) => r.cat === theme.decks[0]).id;
+  const here = themeOf(list[current].cat).id === id, last = store.get('at')[id];
+  // A theme is always the whole theme, so this also turns the filter off.
+  if (list !== ALL) return setList(ALL, NONE, here || !byId.has(last) ? start : last);
+  go(at(here || !byId.has(last) ? start : last));
 });
 function footer(r) {
   const where = r.nr ? `${r.section}: ${r.nr} van ${r.of}`
     : { intro: 'Begin', einde: 'Einde', oefenen: `${r.section}: oefenen` }[r.type] || r.section || r.title;
-  $('now').innerHTML = `<span><strong>${DECKS[r.cat]}</strong><small>${esc(where)}</small></span>${icon.up}`;
+  const on = isOn(filter);
+  $('now').innerHTML = `<span><strong>${on ? filterName(filter) : DECKS[r.cat]}</strong><small>${on ? `Vraag ${current + 1} van ${list.length}` : esc(where)}</small></span>${icon.up}`;
+  $('filter').hidden = themeOf(r.cat).id !== 'examen';
+  $('filter').classList.toggle('on', on);
+  $('filter').setAttribute('aria-label', on ? `Filter: ${filterName(filter)}` : 'Filter');
 }
 
 /* ---------- Themes sheet ---------- */
-const inDeck = (d) => REELS.filter((r) => r.cat === d);
+const inDeck = (d) => ALL.filter((r) => r.cat === d);
 const LIST = new Set(['woord', 'oefenen', 'verhaal', 'vraag', 'uitleg']);
-const card = (r) => `<li><button type="button" class="tile t-${r.type}" data-go="${r.id}"${r.id === REELS[current]?.id ? ' aria-current="true"' : ''}>
+const card = (r) => `<li><button type="button" class="tile t-${r.type}${r.hard && r.pics < 2 ? ' high' : ''}" data-go="${r.id}"${r.id === list[current]?.id ? ' aria-current="true"' : ''}>
   <img src="${thumb(r)}" alt="" width="240" height="340" loading="lazy" decoding="async">
   <span>${esc(r.title)}</span>${store.isSeen(r.id) ? `<i>${icon.check}<b class="sr">bekeken</b></i>` : ''}</button></li>`;
 
 function showThemes() {
   $('sheet-title').textContent = 'Thema\'s';
   $('back').hidden = true;
-  const saved = store.saved().filter((id) => indexOf.has(id));
-  body.innerHTML = `${THEMES.map((t) => `<section><h3>${t.name}</h3><ul class="decks">${t.decks.map((d) => {
+  const saved = store.saved().filter((id) => byId.has(id));
+  body.innerHTML = `${THEMES.map((t) => `<section><div class="head"><h3>${t.name}</h3>${t.id === 'examen' ? `<button type="button" class="small" data-filter>${icon.filter}Filter</button>` : ''}</div><ul class="decks">${t.decks.map((d) => {
     const all = inDeck(d), n = all.filter((r) => store.isSeen(r.id)).length;
     return `<li><button type="button" data-deck="${d}">
       <img src="${thumb(all[0])}" alt="" width="240" height="340" decoding="async" class="${t.id === 'thuis' || t.id === 'op-pad' || t.id === 'werk-en-school' ? '' : 'mid'}">
       <span><strong>${DECKS[d]}</strong><small>${n ? `${n} van ${all.length} bekeken` : `${all.length} reels`}</small></span>${icon.right}</button></li>`;
   }).join('')}</ul></section>`).join('')}
   <section><h3>Bewaard</h3>${saved.length
-    ? `<ul class="grid">${saved.map((id) => card(REELS[indexOf.get(id)])).join('')}</ul>`
+    ? `<ul class="grid">${saved.map((id) => card(byId.get(id))).join('')}</ul>`
     : '<p class="empty">Nog niets bewaard. Tik twee keer op een reel om hem hier te bewaren.</p>'}</section>`;
   body.scrollTop = 0;
 }
@@ -300,32 +330,82 @@ function showDeck(d) {
     const g = r.section === 'Vraag' ? 'Vragen' : r.section;
     groups.set(g, [...(groups.get(g) || []), r]);
   }
-  body.innerHTML = `<button type="button" class="start" data-go="${inDeck(d)[0].id}">${icon.play}Begin bij het begin</button>`
+  body.innerHTML = `<div class="starts"><button type="button" class="start" data-go="${inDeck(d)[0].id}">${icon.play}Begin bij het begin</button>
+    ${themeOf(d).id === 'examen' ? `<button type="button" class="start alt" data-filter>${icon.filter}Filter</button>` : ''}</div>`
     + [...groups].map(([g, rs]) => `<section><h3>${esc(g)}</h3><ul class="grid">${rs.map(card).join('')}</ul></section>`).join('');
   body.scrollTop = 0;
   body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
+
+/* ---------- Filter for the exam questions ---------- */
+let draft = NONE;
+function showFilter() {
+  $('sheet-title').textContent = 'Filter vragen';
+  $('back').hidden = false;
+  body.innerHTML = `<div class="picks">${GROUPS.map((g) => `<div role="group" aria-labelledby="g-${g.key}"><h3 id="g-${g.key}">${g.name}</h3><div class="chips">${g.options.map(([value, name]) =>
+    `<button type="button" data-pick="${g.key}" data-value="${value}">${name}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="starts"><button type="button" class="start" data-apply></button><button type="button" class="start alt" data-clear>Wis</button></div>
+    <p class="empty" role="status"></p><ul class="grid found"></ul>`;
+  body.scrollTop = 0;
+  paintFilter();
+}
+function paintFilter() {
+  const found = matches(draft), n = found.length, on = isOn(draft);
+  for (const b of body.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed', draft[b.dataset.pick].includes(b.dataset.value));
+  const start = body.querySelector('[data-apply]');
+  start.disabled = !n;
+  start.innerHTML = `${icon.play}${on ? `Bekijk ${n} ${n === 1 ? 'vraag' : 'vragen'}` : `Bekijk alle ${n} vragen`}`;
+  body.querySelector('[data-clear]').hidden = !on;
+  body.querySelector('.empty').textContent = n ? '' : 'Geen vragen gevonden. Zet een filter uit.';
+  body.querySelector('.found').innerHTML = found.map(card).join('');
+}
+/* Without a filter the feed is simply the whole site again. */
+const apply = (id) => (isOn(draft) ? setList(matches(draft), draft, id) : show(id));
+
 function openSheet(deck) {
-  deck ? showDeck(deck) : showThemes();
+  if (deck === 'filter') { draft = filter; showFilter(); } else if (deck) showDeck(deck); else showThemes();
   player()?.pause();
   sheet.showModal();
-  if (deck) body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  if (deck && deck !== 'filter') body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 $('open').addEventListener('click', () => openSheet());
-$('now').addEventListener('click', () => openSheet(REELS[current].cat));
+$('now').addEventListener('click', () => openSheet(isOn(filter) ? 'filter' : list[current].cat));
+$('filter').innerHTML = `${icon.filter}<span>Filter</span>`;
+$('filter').addEventListener('click', () => openSheet('filter'));
 $('back').addEventListener('click', () => { showThemes(); $('sheet-title').focus(); });
 body.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b?.dataset.deck) { showDeck(b.dataset.deck); $('sheet-title').focus(); }
-  if (b?.dataset.go) { const i = indexOf.get(b.dataset.go); sheet.close(); held = false; go(i); if (i === current) play(); }
+  if (b?.dataset.filter !== undefined) { draft = filter; showFilter(); $('sheet-title').focus(); }
+  if (b?.dataset.pick) { draft = pick(draft, b.dataset.pick, b.dataset.value); paintFilter(); }
+  if (b?.dataset.clear !== undefined) {
+    draft = NONE;
+    if (isOn(filter)) setList(ALL, NONE, list[current].id);
+    player()?.pause();
+    paintFilter();
+    $('sheet-title').focus();
+  }
+  const id = b?.dataset.go || (b?.dataset.apply !== undefined && matches(draft)[0].id);
+  if (id) {
+    const filtering = b.closest('.found') || b.dataset.apply !== undefined;
+    sheet.close();
+    held = false;
+    if (filtering) apply(id);
+    else if (list !== ALL) setList(ALL, NONE, id);
+    else show(id);
+    play();
+  }
 });
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 sheet.addEventListener('close', () => play());
 
 /* ---------- Start where you left off ---------- */
-const first = indexOf.get(location.hash.slice(1)) ?? indexOf.get(store.get('last')) ?? 0;
+const hashId = () => location.hash.slice(1);
+const first = [hashId(), store.get('last')].find((id) => byId.has(id)) ?? ALL[0].id;
 history.scrollRestoration = 'manual';
-addEventListener('hashchange', () => { const i = indexOf.get(location.hash.slice(1)); if (i !== undefined) go(i); });
+addEventListener('hashchange', () => { if (byId.has(hashId())) show(hashId()); });
 setSound(false);
-go(first);
-activate(first);
+const kept = store.get('filter');
+const again = kept ? matches({ ...NONE, ...kept }, first) : [];
+if (again.some((r) => r.id === first)) setList(again, { ...NONE, ...kept }, first);
+else setList(ALL, NONE, first);

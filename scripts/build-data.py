@@ -2,9 +2,10 @@
 Usage: python3 build-data.py manifest.json ../src/reels.json"""
 import json, sys
 H = 1530  # height of the vertical canvas the clips are laid out on
-CAP = {'intro': 1350, 'ask': 1375, 'wide': 930, 'rules': 930, 'story': 96}
+CAP = {'intro': 1350, 'ask': 1375, 'wide': 930, 'rules': 930, 'story': 92}
+ORDER = ['keuken', 'huis', 'supermarkt', 'dokter', 'station', 'werk', 'school', 'drie-plaatjes', 'mogelijke-vragen', 'moeilijke-vragen', 'scheidbaar']
 out = []
-for o in json.load(open(sys.argv[1])):
+for o in sorted(json.load(open(sys.argv[1])), key=lambda o: ORDER.index(o['cat'])):
     dur = round(o['b'] - o['a'], 2)
     r = dict(id=o['id'], cat=o['cat'], type=o['type'], title=o['title'][0].upper() + o['title'][1:], section=o['section'], dur=dur)
     if 'nr' in o: r.update(nr=o['nr'], of=o['of'])
@@ -18,6 +19,10 @@ for o in json.load(open(sys.argv[1])):
             elif s == dur: s = a
             if k == 'wide': e = a
         r.update(q=o['q'], qt=[round(s, 1), round(e, 1)])
+    if o['type'] == 'vraag':  # what the Examen filter uses: pictures in the question, and hard or not
+        first = o['phases'][0][1]
+        r['pics'] = o['pics'] if 'pics' in o else {'ask': 0, 'duo': 2}.get(first, 3)
+        if o.get('hard'): r['hard'] = True
     out.append(r)
 json.dump(out, open(sys.argv[2], 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'reels')

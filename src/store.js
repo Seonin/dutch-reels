@@ -1,6 +1,6 @@
 // Everything the site remembers lives in this browser. No account, no database.
 const KEY = 'nl-reels-v1';
-let s = { seen: [], saved: [], last: '', at: {}, speed: 1, auto: false };
+let s = { seen: [], saved: [], last: '', at: {}, speed: 1, auto: false, filter: null };
 try { s = { ...s, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private mode or broken data: start fresh */ }
 const seen = new Set(s.seen), saved = new Set(s.saved);
 const write = () => {

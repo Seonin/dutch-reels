@@ -83,7 +83,7 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 }
 
 /* ---- Bottom: progress and where you are ---- */
-.foot { position: fixed; inset: auto 0 0; z-index: 2; height: var(--foot); padding-bottom: env(safe-area-inset-bottom); background: var(--paper); }
+.foot { position: fixed; inset: auto 0 0; z-index: 2; height: var(--foot); padding: 0 14px env(safe-area-inset-bottom) 0; display: flex; align-items: center; gap: 8px; background: var(--paper); }
 .scrub {
   --p: 0; appearance: none; -webkit-appearance: none; position: absolute; z-index: 1; inset: -13px 0 auto; width: 100%; height: 26px; margin: 0; background: none; touch-action: none;
   &::before { content: ''; position: absolute; inset: 12px 0 auto; height: 3px; background: linear-gradient(90deg, var(--orange) calc(var(--p) * 100%), var(--line) 0); transition: height 0.15s; }
@@ -91,21 +91,28 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
   &::-moz-range-thumb { opacity: 0; }
   &:active::before { height: 8px; }
 }
-.foot:has(~ .sound:not([hidden])) .now svg { display: none; }
+.foot:has(.act:not([hidden])) .now svg { display: none; }
 .now {
-  width: 100%; height: 56px; padding: 6px 18px 0; display: flex; align-items: center; justify-content: space-between; text-align: left;
-  & strong { display: block; font-size: 15.5px; font-weight: 750; line-height: 1.25; }
+  flex: 1; min-width: 0; height: 56px; padding: 6px 4px 0 18px; display: flex; align-items: center; justify-content: space-between; text-align: left;
+  & > span { min-width: 0; }
+  & strong, & small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & strong { font-size: 15.5px; font-weight: 750; line-height: 1.25; }
   & small { font-size: 13.5px; color: var(--soft); }
 }
-
-/* ---- Sound button and messages ---- */
-.sound, .toast { position: fixed; z-index: 3; background: var(--ink); color: var(--card); font-weight: 650; }
-.sound {
-  /* In the footer, so it never covers the words you came to read. */
-  right: 14px; bottom: calc(env(safe-area-inset-bottom) + 5px); display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 11px; white-space: nowrap; transition: scale 0.15s var(--out);
+/* Filter and sound sit in the footer, so they never cover the words you came to read. */
+.act {
+  flex: none; display: flex; align-items: center; gap: 8px; height: 44px; margin-top: 5px; padding: 0 14px 0 11px; font-weight: 650; white-space: nowrap; transition: scale 0.15s var(--out);
+  background: var(--ink); color: var(--card);
   &:active { scale: 0.96; }
 }
-.toast { left: 50%; translate: -50% 0; top: calc(var(--top) + 10px); width: max-content; max-width: calc(100vw - 40px); padding: 10px 16px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity 0.2s; &.on { opacity: 1; } }
+.filter {
+  background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink);
+  &.on { background: var(--orange); }
+  &:has(+ .sound:not([hidden])) { width: 44px; padding: 0; justify-content: center; & span { display: none; } }
+}
+
+/* ---- Messages ---- */
+.toast { position: fixed; z-index: 3; background: var(--ink); color: var(--card); font-weight: 650; left: 50%; translate: -50% 0; top: calc(var(--top) + 10px); width: max-content; max-width: calc(100vw - 40px); padding: 10px 16px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity 0.2s; &.on { opacity: 1; } }
 
 /* ---- Themes sheet ---- */
 .sheet {
@@ -135,12 +142,25 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
   & strong { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; }
   & small { font-size: 14px; color: var(--soft); }
 }
-.start { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 16px; background: var(--ink); color: var(--card); font-weight: 700; & svg { width: 18px; height: 18px; fill: currentColor; } &:active { opacity: 0.85; } }
+.head { display: flex; align-items: end; justify-content: space-between; }
+.small { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 4px; margin-top: 8px; font-size: 15px; font-weight: 700; & svg { width: 18px; height: 18px; } }
+.starts { display: flex; gap: 10px; margin-top: 16px; }
+.picks h3 { margin: 18px 0 8px; }
+.chips {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  & button { min-width: 52px; height: 44px; padding: 0 13px; font-size: 15.5px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  & [aria-pressed='true'] { background: var(--ink); color: var(--card); }
+}
+.found { margin-top: 18px; }
+.starts + .empty { margin-top: 14px; &:empty { display: none; } }
+.start { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; height: 48px; background: var(--ink); color: var(--card); font-weight: 700; & svg { width: 18px; height: 18px; fill: currentColor; } &:active { opacity: 0.85; } &:disabled { background: var(--line); color: var(--soft); }
+  &.alt { flex: none; padding: 0 18px; background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); & svg { fill: none; } } }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
 .tile {
   position: relative; width: 100%; text-align: left; vertical-align: top;
   & img { display: block; width: 100%; height: auto; aspect-ratio: 1.57; object-fit: cover; object-position: top; background: var(--paper); }
   &:is(.t-vraag, .t-verhaal) img { object-position: 0 24%; }
+  &.high img { object-position: 0 5%; }
   &.t-uitleg img { object-position: 0 16%; }
   & span { display: block; margin-top: 5px; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
   & i { position: absolute; top: 4px; right: 4px; padding: 3px; background: var(--ink); color: var(--card); & svg { width: 13px; height: 13px; stroke-width: 3.5; } }

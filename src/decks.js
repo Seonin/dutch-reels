@@ -2,7 +2,7 @@ export const THEMES = [
   { id: 'thuis', name: 'Thuis', decks: ['keuken', 'huis'] },
   { id: 'op-pad', name: 'Op pad', decks: ['supermarkt', 'dokter', 'station'] },
   { id: 'werk-en-school', name: 'Werk en school', decks: ['werk', 'school'] },
-  { id: 'examen', name: 'Examen', decks: ['drie-plaatjes', 'mogelijke-vragen'] },
+  { id: 'examen', name: 'Examen', decks: ['drie-plaatjes', 'mogelijke-vragen', 'moeilijke-vragen'] },
   { id: 'werkwoorden', name: 'Werkwoorden', decks: ['scheidbaar'] },
 ];
 export const DECKS = {
@@ -15,6 +15,7 @@ export const DECKS = {
   school: 'Op school',
   'drie-plaatjes': 'Drie plaatjes',
   'mogelijke-vragen': 'Mogelijke vragen',
+  'moeilijke-vragen': 'Moeilijke vragen',
   scheidbaar: 'Scheidbare werkwoorden',
 };
 export const themeOf = (deck) => THEMES.find((t) => t.decks.includes(deck));

@@ -4,7 +4,7 @@
 // login cookie you only get the login page: no HTML, scripts, thumbnails or videos.
 // The password lives in the Vercel env var SITE_PASSWORD (never in this repo).
 // After one correct login the browser keeps an HttpOnly cookie for 400 days
-// (the longest browsers allow). Changing SITE_PASSWORD logs every browser out.
+// (the longest browsers allow), and every visit starts those 400 days again. Changing SITE_PASSWORD logs every browser out.
 
 import { next } from "@vercel/functions";
 
@@ -24,6 +24,7 @@ function same(a, b) {
   for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
   return d === 0;
 }
+const cookieFor = (token) => `${COOKIE}=${token}; Max-Age=${MAX_AGE}; Path=/; HttpOnly; Secure; SameSite=Lax`;
 // The cookie value is derived from the password, so it can't be forged without it.
 const tokenFor = async (pw) => hex(await hmac(pw, "nlreels-auth-v1"));
 
@@ -54,6 +55,7 @@ h1{margin:0 0 12px;font:400 44px/1.04 Impact,"Haettenschweiler","Arial Narrow Bo
 p{margin:0 0 28px}
 label{display:block;font-weight:700;margin-bottom:8px}
 input{width:100%;height:52px;font:inherit;padding:0 14px;border:2px solid oklch(.25 .012 50);border-radius:0;background:oklch(.985 .008 88);color:inherit}
+.user{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 button{margin-top:14px;width:100%;height:52px;font:inherit;font-weight:700;border:0;border-radius:0;background:oklch(.25 .012 50);color:oklch(.985 .008 88);touch-action:manipulation}
 button:active{opacity:.85}
 :focus-visible{outline:3px solid oklch(.65 .205 38);outline-offset:2px}
@@ -63,6 +65,8 @@ button:active{opacity:.85}
 <h1>Nederlands in reels</h1>
 <p>Vul het wachtwoord in. Dat hoeft op deze telefoon maar één keer.</p>
 <form method="post" action="${LOGIN_PATH}">
+<!-- A fixed name, so the browser offers to save the password. The server ignores it. -->
+<input class="user" name="username" type="text" value="reels" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
 <label for="pw">Wachtwoord</label>
 <input id="pw" name="password" type="password" autocomplete="current-password" required${error ? ` aria-invalid="true" aria-describedby="err"` : ""}>
 ${error ? `<p class="err" id="err" role="alert">${error}</p>` : ""}
@@ -98,12 +102,14 @@ export default async function middleware(request) {
       status: 303,
       headers: {
         Location: safeNext(form.get("next")),
-        "Set-Cookie": `${COOKIE}=${token}; Max-Age=${MAX_AGE}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+        "Set-Cookie": cookieFor(token),
         ...NOCACHE,
       },
     });
   }
 
-  if (same(enc.encode(readCookie(request, COOKIE)), enc.encode(token))) return next();
+  if (same(enc.encode(readCookie(request, COOKIE)), enc.encode(token))) {
+    return next(url.pathname === "/" ? { headers: { "Set-Cookie": cookieFor(token) } } : undefined);
+  }
   return loginPage(401);
 }
