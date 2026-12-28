@@ -1,11 +1,12 @@
 # Nederlands in reels
 
-A swipeable feed of 465 short Dutch A2 clips. Made for Chrome on an iPhone 13.
+A swipeable feed of 691 short Dutch A2 clips. Made for Chrome on an iPhone 13.
 
 - `npm run dev` runs it locally (no password), `npm run build` builds it.
 - `public/v1/` holds the clips and thumbnails. The files are cached for a year, so put changed clips in a new folder (`v2`) and change the path in `src/main.js`.
 - `scripts/wat-vindt-u/` makes the video and reels of the deck Wat vindt u? Waarom?: `script.json` holds the words, then run `audio.mjs`, `render.mjs` and `cut.mjs`. The voice is the Dutch voice of the Mac.
 - `scripts/meer-werkwoorden/` holds the words (`script.json`) and pictures (`scenes.js`) of the deck Meer werkwoorden. It uses the same three scripts: give `audio.mjs` the deck name as third argument, the other two read it from the timeline.
+- `scripts/situaties/` makes six decks from the Woordenkaart app (restaurant, kledingwinkel, taalles, weer, verhuizen, feest). `decks.mjs` holds the words and sentences, `export.mjs` copies the drawings from the app into `cards.js`, `move.js` makes them move. Use the same three scripts, with `situaties/weer` as the deck name for `audio.mjs`.
 - `src/reels.json` lists the reels in feed order, `src/decks.js` the themes.
 - `src/filter.js` is the Examen filter: level, number of pictures, not watched, saved. It reads `pics` and `hard` from `src/reels.json`.
 - `middleware.js` asks for a password. Set `SITE_PASSWORD` in Vercel; without it the site stays locked. Changing it logs every browser out. A login lasts 400 days and starts again on every visit.

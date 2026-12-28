@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { THEMES } from '../../src/decks.js';
 const run = promisify(execFile), [OUT, FF, what] = process.argv.slice(2), FPS = 12.5;
 const T = JSON.parse(readFileSync(`${OUT}/timeline.json`)), ROOT = new URL('../../', import.meta.url).pathname;
 const COLOR = 'scale=in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1';
@@ -25,8 +26,9 @@ if (what !== 'reels') {
   // The words are drawn in the clips themselves, so these reels need no q or caps on top.
   const of = T.beats.filter((b) => b.q || b.type === 'woord').length, path = `${ROOT}src/reels.json`;
   const mine = T.beats.map((b) => ({ id: b.id, cat: T.deck, type: b.type, title: b.title, section: b.q ? 'Vraag' : b.section, dur: +b.dur.toFixed(2), ...(b.nr && { nr: b.nr, of }), ...(b.q && { pics: 0 }) }));
-  const was = JSON.parse(readFileSync(path)), at = was.findIndex((r) => r.cat === T.deck), all = was.filter((r) => r.cat !== T.deck);
-  all.splice(at < 0 ? all.length : at, 0, ...mine); // a new deck goes at the end
+  const order = THEMES.flatMap((t) => t.decks), all = [...JSON.parse(readFileSync(path)).filter((r) => r.cat !== T.deck), ...mine];
+  if (!order.includes(T.deck)) throw new Error(`put ${T.deck} in src/decks.js first`);
+  all.sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat)); // the feed follows the themes
   writeFileSync(path, JSON.stringify(all));
   console.log(all.length, 'reels');
 }

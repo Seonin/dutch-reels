@@ -5,7 +5,9 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const run = promisify(execFile);
 const [OUT, FF, DECK = 'wat-vindt-u'] = process.argv.slice(2);
-const S = JSON.parse(readFileSync(new URL(`../${DECK}/script.json`, import.meta.url)));
+// DECK is a folder with a script.json, or folder/name: then name is a deck in the decks.mjs of that folder.
+const [DIR, NAME] = DECK.split('/');
+const S = NAME ? (await import(`../${DIR}/decks.mjs`)).default(NAME) : JSON.parse(readFileSync(new URL(`../${DIR}/script.json`, import.meta.url)));
 const SR = 48000, GRID = 0.08, up = (t) => Math.ceil(t / GRID - 1e-6) * GRID;
 mkdirSync(`${OUT}/vo`, { recursive: true });
 const plain = (t) => t.replace(/[*_]/g, '').replace(/’/g, "'");
@@ -57,7 +59,7 @@ S.beats.forEach((b, i) => {
   }
   delete o.a0; o.at = t; t = +(t + o.dur).toFixed(2); beats.push(o);
 });
-writeFileSync(`${OUT}/timeline.json`, JSON.stringify({ title: S.title, deck: S.deck, dur: t, beats }, null, 1));
+writeFileSync(`${OUT}/timeline.json`, JSON.stringify({ title: S.title, deck: S.deck, film: S.film || S.deck, dur: t, beats }, null, 1));
 
 /* Mix: voice, a quiet felt-piano bed that ducks under the voice, and soft paper taps. */
 const N = Math.round(t * SR), vo = new Float32Array(N), bed = new Float32Array(N), fx = new Float32Array(N);
