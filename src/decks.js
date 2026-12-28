@@ -3,7 +3,7 @@ export const THEMES = [
   { id: 'op-pad', name: 'Op pad', decks: ['supermarkt', 'dokter', 'station'] },
   { id: 'werk-en-school', name: 'Werk en school', decks: ['werk', 'school'] },
   { id: 'examen', name: 'Examen', decks: ['drie-plaatjes', 'mogelijke-vragen', 'moeilijke-vragen', 'wat-vindt-u'] },
-  { id: 'werkwoorden', name: 'Werkwoorden', decks: ['scheidbaar'] },
+  { id: 'werkwoorden', name: 'Werkwoorden', decks: ['scheidbaar', 'meer-werkwoorden'] },
 ];
 export const DECKS = {
   keuken: 'In de keuken',
@@ -18,5 +18,6 @@ export const DECKS = {
   'moeilijke-vragen': 'Moeilijke vragen',
   'wat-vindt-u': 'Wat vindt u? Waarom?',
   scheidbaar: 'Scheidbare werkwoorden',
+  'meer-werkwoorden': 'Meer werkwoorden',
 };
 export const themeOf = (deck) => THEMES.find((t) => t.decks.includes(deck));

@@ -8,7 +8,7 @@ const stills = rest[0] === '--stills' ? rest[1].split(',').map(Number) : null;
 const dir = `${OUT}/${stills ? 'stills' : 'frames'}-${L}`; mkdirSync(dir, { recursive: true });
 const total = Math.round(T.dur * FPS), [from, to] = stills ? [] : rest.map(Number);
 const jobs = stills || Array.from({ length: total }, (_, i) => i).filter((i) => rest.length < 2 || (i >= from * FPS - 0.01 && i < to * FPS - 0.01));
-const url = new URL('film.html', import.meta.url).href, name = (j) => stills ? `${dir}/${j.toFixed(2)}.jpg` : `${dir}/${String(j).padStart(5, '0')}.jpg`;
+const url = new URL(`../${T.deck}/film.html`, import.meta.url).href, name = (j) => stills ? `${dir}/${j.toFixed(2)}.jpg` : `${dir}/${String(j).padStart(5, '0')}.jpg`;
 async function worker(list) {
   if (!list.length) return;
   const prof = mkdtempSync(`${tmpdir()}/film-`);

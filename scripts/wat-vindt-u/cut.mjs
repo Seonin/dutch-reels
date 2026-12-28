@@ -14,16 +14,19 @@ if (what !== 'reels') {
   const only = process.argv[5], todo = T.beats.filter((b) => !only || b.id === only);
   await Promise.all([0, 1, 2].map(async () => { for (let b; (b = todo.shift());) {
     const f = `${ROOT}public/v1/${b.id}`, mid = b.q ? b.tn + 0.4 : b.dur - 0.9;
+    // Every reel equally loud: measure this part of the sound, then bring it to -16.6 LUFS.
+    const { stderr } = await run(FF, ['-hide_banner', '-ss', b.at, '-t', b.dur, '-i', `${OUT}/mix.wav`, '-af', 'ebur128', '-f', 'null', '-']);
+    const gain = -16.6 - Number(stderr.match(/I:\s+(-[\d.]+) LUFS/g).at(-1).match(/-[\d.]+/)[0]);
     await run(FF, ['-v', 'error', '-y', '-framerate', FPS, '-start_number', Math.round(b.at * FPS), '-i', `${OUT}/frames-port/%05d.jpg`, '-ss', b.at, '-t', b.dur, '-i', `${OUT}/mix.wav`,
-      '-filter_complex', `[0:v]trim=duration=${b.dur},fps=25,${COLOR}[v];[1:a]afade=t=in:d=0.04,afade=t=out:st=${(b.dur - 0.06).toFixed(2)}:d=0.06[a]`, '-map', '[v]', '-map', '[a]',
+      '-filter_complex', `[0:v]trim=duration=${b.dur},fps=25,${COLOR}[v];[1:a]volume=${gain.toFixed(2)}dB,alimiter=limit=0.84:level=0,afade=t=in:d=0.04,afade=t=out:st=${(b.dur - 0.06).toFixed(2)}:d=0.06[a]`, '-map', '[v]', '-map', '[a]',
       '-c:v', 'libx264', '-preset', 'medium', '-tune', 'animation', '-crf', 27, '-bf', 6, '-refs', 6, '-x264-params', 'aq-mode=1:deblock=2,2:psy-rd=0:keyint=250', '-threads', 3, '-c:a', 'aac', '-ac', 1, '-b:a', '80k', ...TAGS, '-t', b.dur, `${f}.mp4`]);
     await run(FF, ['-v', 'error', '-y', '-i', `${OUT}/frames-port/${String(Math.round((b.at + mid) * FPS)).padStart(5, '0')}.jpg`, '-vf', 'scale=240:340', '-q:v', 5, `${f}.jpg`]);
   } }));
   // The words are drawn in the clips themselves, so these reels need no q or caps on top.
-  const of = T.beats.filter((b) => b.q).length, path = `${ROOT}src/reels.json`;
-  const mine = T.beats.map((b) => ({ id: b.id, cat: T.deck, type: b.type, title: b.title, section: b.q ? 'Vraag' : b.section, dur: +b.dur.toFixed(2), ...(b.q && { nr: b.nr, of, pics: 0 }) }));
-  const all = JSON.parse(readFileSync(path)).filter((r) => r.cat !== T.deck);
-  all.splice(all.findLastIndex((r) => r.cat === 'moeilijke-vragen') + 1, 0, ...mine);
+  const of = T.beats.filter((b) => b.q || b.type === 'woord').length, path = `${ROOT}src/reels.json`;
+  const mine = T.beats.map((b) => ({ id: b.id, cat: T.deck, type: b.type, title: b.title, section: b.q ? 'Vraag' : b.section, dur: +b.dur.toFixed(2), ...(b.nr && { nr: b.nr, of }), ...(b.q && { pics: 0 }) }));
+  const was = JSON.parse(readFileSync(path)), at = was.findIndex((r) => r.cat === T.deck), all = was.filter((r) => r.cat !== T.deck);
+  all.splice(at < 0 ? all.length : at, 0, ...mine); // a new deck goes at the end
   writeFileSync(path, JSON.stringify(all));
   console.log(all.length, 'reels');
 }

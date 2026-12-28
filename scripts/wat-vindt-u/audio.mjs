@@ -4,8 +4,8 @@ import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const run = promisify(execFile);
-const [OUT, FF] = process.argv.slice(2);
-const S = JSON.parse(readFileSync(new URL('script.json', import.meta.url)));
+const [OUT, FF, DECK = 'wat-vindt-u'] = process.argv.slice(2);
+const S = JSON.parse(readFileSync(new URL(`../${DECK}/script.json`, import.meta.url)));
 const SR = 48000, GRID = 0.08, up = (t) => Math.ceil(t / GRID - 1e-6) * GRID;
 mkdirSync(`${OUT}/vo`, { recursive: true });
 const plain = (t) => t.replace(/[*_]/g, '').replace(/’/g, "'");
@@ -51,9 +51,9 @@ S.beats.forEach((b, i) => {
     o.dur = up(o.tx + 0.56);
     pops.push([t + o.te + 0.1, 1], ...o.tp.slice(1).map((x) => [t + x, 0.6]), [t + o.tb, 0.7], [t + o.tn, 0.7]);
   } else {
-    let u = 0.4; o.ts = [];
-    b.say.forEach((_, k) => { const c = res[[i, 'say', k]]; o.ts.push([u, u + c.dur]); clips.push([t + u, c]); pops.push([t + u, 0.5]); u += c.dur + (c.dur < 1.2 ? 0.55 : 0.5); });
-    o.dur = up(u + 0.5);
+    let u = b.lead || 0.4; o.ts = [];
+    b.say.forEach((_, k) => { const c = res[[i, 'say', k]]; o.ts.push([u, u + c.dur]); clips.push([t + u, c]); pops.push([t + u, 0.5]); u += c.dur + (b.gaps ? b.gaps[k] : c.dur < 1.2 ? 0.55 : 0.5); });
+    o.dur = up(u + (b.gaps ? 0 : 0.5));
   }
   delete o.a0; o.at = t; t = +(t + o.dur).toFixed(2); beats.push(o);
 });
