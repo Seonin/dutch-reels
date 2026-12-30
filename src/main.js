@@ -2,7 +2,7 @@ import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/archivo/wght.css';
 import './style.css';
 import ALL from './reels.json';
-import { THEMES, DECKS, themeOf } from './decks.js';
+import { THEMES, DECKS, COVER, themeOf } from './decks.js';
 import { store } from './store.js';
 import { icon } from './icons.js';
 import { GROUPS, EXAM, NONE, isOn, label as filterName, pick, matches } from './filter.js';
@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const feed = $('feed'), scrub = $('scrub'), sheet = $('sheet'), body = $('body');
 const V = import.meta.env.VITE_CLIPS || '/v1';
 const src = (r) => `${V}/${r.id}.mp4`;
-const thumb = (r) => `${V}/${r.id}.jpg`;
+const thumb = (r) => `${V}/${r.id}${r.tile ? '-t' : ''}.jpg`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const byId = new Map(ALL.map((r) => [r.id, r]));
 const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -42,7 +42,7 @@ const at = (id) => list.findIndex((r) => r.id === id);
 function setList(next, f, id, rev = null) {
   list = next; filter = f; review = rev;
   if (!review) store.set('filter', isOn(f) ? f : null);
-  feed.classList.toggle('review', !!review);
+  feed.classList.toggle('round', !!review);
   for (const v of pool) { v.pause(); v.remove(); v.i = -1; }
   current = -1;
   shells = list.map((r, i) => shell(r, i));
@@ -61,10 +61,10 @@ function show(id) {
 
 const rail = (r) => `
   <div class="rail">
+    <button type="button" data-do="sound" aria-pressed="${soundOn}">${soundOn ? icon.soundOn : icon.soundOff}<span>Geluid</span></button>
     <button type="button" data-do="save" aria-pressed="${store.isSaved(r.id)}">${icon.bookmark}<span>Bewaar</span></button>
     ${review ? '' : `<button type="button" data-do="auto" aria-pressed="${store.get('auto')}">${icon.auto}<span>Auto</span></button>`}
     <button type="button" data-do="speed" aria-label="Tempo ${label(store.get('speed'))}"><b>${label(store.get('speed'))}</b><span>Tempo</span></button>
-    <button type="button" data-do="sound" aria-pressed="${soundOn}">${soundOn ? icon.soundOn : icon.soundOff}<span>Geluid</span></button>
   </div>`;
 const label = (s) => `${String(s).replace('.', ',')}×`;
 
@@ -229,7 +229,7 @@ function toggle() {
 function save() {
   const r = list[current], on = store.toggleSaved(r.id);
   shells[current].querySelector('[data-do=save]').setAttribute('aria-pressed', on);
-  toast(on ? 'Bewaard. Je vindt hem bij Thema\'s.' : 'Niet meer bewaard.');
+  toast(on ? 'Bewaard. Je vindt hem in het menu.' : 'Niet meer bewaard.');
 }
 const actions = {
   save,
@@ -370,9 +370,16 @@ function footer(r) {
 /* ---------- Themes sheet ---------- */
 const inDeck = (d) => ALL.filter((r) => r.cat === d);
 const LIST = new Set(['woord', 'oefenen', 'verhaal', 'vraag', 'uitleg']);
-const card = (r) => `<li><button type="button" class="tile t-${r.type}${r.hard && r.pics < 2 ? ' high' : ''}" data-go="${r.id}"${r.id === list[current]?.id ? ' aria-current="true"' : ''}>
-  <img src="${thumb(r)}" alt="" width="240" height="340" loading="lazy" decoding="async">
-  <span>${esc(r.title)}</span>${store.isSeen(r.id) ? `<i>${icon.check}<b class="sr">bekeken</b></i>` : ''}</button></li>`;
+const img = (r) => `<img src="${thumb(r)}" alt="" width="240" height="340" loading="lazy" decoding="async" class="${r.tile ? 'whole' : r.type}">`;
+const card = (r, withDeck) => `<li><button type="button" class="tile t-${r.type}" data-go="${r.id}"${r.id === list[current]?.id ? ' aria-current="true"' : ''}>
+  ${img(r)}<span>${esc(r.title)}</span>${withDeck ? `<small>${DECKS[r.cat]}</small>` : ''}${store.isSeen(r.id) ? `<i>${icon.check}<b class="sr">bekeken</b></i>` : ''}</button></li>`;
+const seenIn = (all) => all.filter((r) => store.isSeen(r.id)).length;
+const progress = (n, of) => (n ? `<span class="progress" style="--p:${n / of}"></span>` : '');
+function deckRow(d) {
+  const all = inDeck(d), n = seenIn(all);
+  return `<li><button type="button" data-deck="${d}">${img(byId.get(COVER[d]) || all[0])}
+    <span><strong>${DECKS[d]}</strong><small>${n === all.length ? `${icon.check}Alles bekeken` : n ? `${n} van ${all.length} bekeken` : `${all.length} reels`}</small>${progress(n, all.length)}</span>${icon.right}</button></li>`;
+}
 
 function reviewBlock() {
   if (review) return '<p>Je bent aan het herhalen.</p><div class="starts"><button type="button" class="start alt" data-stop>Stop met herhalen</button></div>';
@@ -392,33 +399,62 @@ function showDone({ missed, total }) {
     ${missed.length ? `<section><h3>Deze komen morgen terug</h3><ul class="grid">${missed.map((id) => card(byId.get(id))).join('')}</ul></section>` : ''}`;
   body.scrollTop = 0;
 }
-function showThemes() {
+let query = '', themesTop = 0; // so Back brings you to the place you came from
+function showThemes(back) {
   $('sheet-title').textContent = 'Thema\'s';
   $('back').hidden = true;
-  const saved = store.saved().filter((id) => byId.has(id));
-  body.innerHTML = `<section class="review"><h3>Herhalen</h3>${reviewBlock()}</section>${THEMES.map((t) => `<section><div class="head"><h3>${t.name}</h3>${t.id === 'examen' ? `<button type="button" class="small" data-filter>${icon.filter}Filter</button>` : ''}</div><ul class="decks">${t.decks.map((d) => {
-    const all = inDeck(d), n = all.filter((r) => store.isSeen(r.id)).length;
-    return `<li><button type="button" data-deck="${d}">
-      <img src="${thumb(all[0])}" alt="" width="240" height="340" decoding="async" class="${t.id === 'thuis' || t.id === 'op-pad' || t.id === 'werk-en-school' ? '' : 'mid'}">
-      <span><strong>${DECKS[d]}</strong><small>${n ? `${n} van ${all.length} bekeken` : `${all.length} reels`}</small></span>${icon.right}</button></li>`;
-  }).join('')}</ul></section>`).join('')}
-  <section><h3>Bewaard</h3>${saved.length
-    ? `<ul class="grid">${saved.map((id) => card(byId.get(id))).join('')}</ul>`
-    : '<p class="empty">Nog niets bewaard. Tik twee keer op een reel om hem hier te bewaren.</p>'}</section>`;
+  if (!back) { query = ''; themesTop = 0; }
+  body.innerHTML = `<label class="search">${icon.search}<span class="sr">Zoek een woord</span><input type="search" id="search" placeholder="Zoek een woord" value="${esc(query)}" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div id="found"></div>`;
+  paintThemes();
+  body.scrollTop = themesTop;
+}
+function paintThemes() {
+  if (plain(query)) return paintSearch();
+  const saved = store.saved().filter((id) => byId.has(id)).length;
+  $('found').innerHTML = `<section class="review"><h3>Herhalen</h3>${reviewBlock()}</section>
+    <button type="button" class="row" data-saved>${icon.bookmark}<strong>Bewaard</strong><small>${saved || 'Nog niets'}</small>${icon.right}</button>
+    ${THEMES.map((t) => `<section><div class="head"><h3>${t.name}</h3>${t.id === 'examen' ? `<button type="button" class="small" data-filter>${icon.filter}Filter</button>` : ''}</div><ul class="decks">${t.decks.map(deckRow).join('')}</ul></section>`).join('')}`;
+}
+
+/* Search in the titles. Accents and capitals do not matter; words that start with what you type come first. */
+const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const TITLES = ALL.filter((r) => LIST.has(r.type)).map((r) => [plain(r.title), r]);
+function paintSearch() {
+  const parts = plain(query).split(/\s+/), all = (t) => parts.every((p) => t.includes(p));
+  const starts = (t) => t.split(/[^a-z0-9]+/).some((w) => w.startsWith(parts[0]));
+  const decks = Object.keys(DECKS).filter((d) => all(plain(DECKS[d])));
+  const hits = TITLES.filter(([t]) => all(t)).sort((a, b) => starts(b[0]) - starts(a[0])).map(([, r]) => r);
+  const n = hits.length;
+  $('found').innerHTML = `${decks.length ? `<ul class="decks">${decks.map(deckRow).join('')}</ul>` : ''}
+    <p class="empty" role="status">${n ? `${n} ${n === 1 ? 'reel' : 'reels'}` : decks.length ? '' : `Niets gevonden voor \u2018${esc(query.trim())}\u2019. Probeer een korter woord.`}</p>
+    <ul class="grid">${hits.slice(0, 60).map((r) => card(r, true)).join('')}</ul>`;
+}
+function showSaved() {
+  $('sheet-title').textContent = 'Bewaard';
+  $('back').hidden = false;
+  const saved = store.saved().filter((id) => byId.has(id)).reverse(); // newest first
+  body.innerHTML = saved.length ? `<ul class="grid alone">${saved.map((id) => card(byId.get(id), true)).join('')}</ul>`
+    : '<p class="empty alone">Nog niets bewaard. Tik twee keer op een reel om hem hier te bewaren.</p>';
   body.scrollTop = 0;
 }
 function showDeck(d) {
   $('sheet-title').textContent = DECKS[d];
   $('back').hidden = false;
+  const all = inDeck(d), n = seenIn(all), exam = themeOf(d).id === 'examen';
+  // Go on after the last reel you watched here; skipped reels come after that.
+  const next = all.slice(all.findLastIndex((r) => store.isSeen(r.id)) + 1)[0] || all.find((r) => !store.isSeen(r.id));
+  const half = n && next;
   const groups = new Map();
   for (const r of inDeck(d)) {
     if (!LIST.has(r.type)) continue;
     const g = r.section === 'Vraag' ? 'Vragen' : r.section;
     groups.set(g, [...(groups.get(g) || []), r]);
   }
-  body.innerHTML = `<div class="starts"><button type="button" class="start" data-go="${inDeck(d)[0].id}">${icon.play}Begin bij het begin</button>
-    ${themeOf(d).id === 'examen' ? `<button type="button" class="start alt" data-filter>${icon.filter}Filter</button>` : ''}</div>`
-    + [...groups].map(([g, rs]) => `<section><h3>${esc(g)}</h3><ul class="grid">${rs.map(card).join('')}</ul></section>`).join('');
+  body.innerHTML = `${n ? `<p class="meta">${n === all.length ? 'Alles bekeken' : `${n} van ${all.length} bekeken`}${progress(n, all.length)}</p>` : ''}
+    <div class="starts"><button type="button" class="start" data-go="${(half ? next : all[0]).id}">${icon.play}${half ? 'Ga verder' : n ? 'Bekijk opnieuw' : 'Begin'}</button>
+    ${half ? `<button type="button" class="start alt" data-go="${all[0].id}">Vanaf het begin</button>` : ''}
+    ${exam ? `<button type="button" class="start alt" data-filter${half ? ' aria-label="Filter"' : ''}>${icon.filter}${half ? '' : 'Filter'}</button>` : ''}</div>`
+    + [...groups].map(([g, rs]) => `<section class="part"><h3>${esc(g)}</h3><ul class="grid">${rs.map((r) => card(r)).join('')}</ul></section>`).join('');
   body.scrollTop = 0;
   body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
@@ -443,7 +479,7 @@ function paintFilter() {
   start.innerHTML = `${icon.play}${on ? `Bekijk ${n} ${n === 1 ? 'vraag' : 'vragen'}` : `Bekijk alle ${n} vragen`}`;
   body.querySelector('[data-clear]').hidden = !on;
   body.querySelector('.empty').textContent = n ? '' : 'Geen vragen gevonden. Zet een filter uit.';
-  body.querySelector('.found').innerHTML = found.map(card).join('');
+  body.querySelector('.found').innerHTML = found.map((r) => card(r)).join('');
 }
 /* Without a filter the feed is simply the whole site again. */
 const apply = (id) => (isOn(draft) ? setList(matches(draft), draft, id) : show(id));
@@ -458,9 +494,11 @@ $('open').addEventListener('click', () => openSheet());
 $('now').addEventListener('click', () => openSheet(review ? undefined : isOn(filter) ? 'filter' : list[current].cat));
 $('filter').innerHTML = `${icon.filter}<span>Filter</span>`;
 $('filter').addEventListener('click', () => openSheet('filter'));
-$('back').addEventListener('click', () => { showThemes(); $('sheet-title').focus(); });
+$('back').addEventListener('click', () => { showThemes(true); $('sheet-title').focus(); });
 body.addEventListener('click', (e) => {
   const b = e.target.closest('button');
+  if ($('found') && b && !b.dataset.go) themesTop = body.scrollTop;
+  if (b?.dataset.saved !== undefined) { showSaved(); return $('sheet-title').focus(); }
   if (b?.dataset.close !== undefined) return sheet.close();
   if (b?.dataset.review !== undefined || b?.dataset.stop !== undefined) {
     sheet.close();
@@ -488,6 +526,36 @@ body.addEventListener('click', (e) => {
     play();
   }
 });
+body.addEventListener('input', (e) => { if (e.target.id === 'search') { query = e.target.value; paintThemes(); } });
+body.addEventListener('keydown', (e) => { if (e.target.id === 'search' && e.key === 'Enter') e.target.blur(); }); // puts the keyboard away
+
+/* Pull the sheet down to close it: from the title bar, or from the list when it is at the top. */
+let pull = null;
+sheet.addEventListener('touchstart', (e) => {
+  const t = e.touches[0];
+  pull = e.touches.length === 1 && (!body.contains(e.target) || body.scrollTop <= 0) && e.target.id !== 'search'
+    ? { x: t.clientX, y: t.clientY, at: e.timeStamp, dy: 0, on: false } : null;
+}, { passive: true });
+sheet.addEventListener('touchmove', (e) => {
+  if (!pull) return;
+  const dy = e.touches[0].clientY - pull.y;
+  if (!pull.on && (dy <= Math.abs(e.touches[0].clientX - pull.x) || !e.cancelable)) { pull = null; return; }
+  pull.on = true; pull.dy = Math.max(0, dy);
+  e.preventDefault();
+  sheet.style.transition = 'none';
+  sheet.style.translate = `0 ${pull.dy}px`;
+}, { passive: false });
+const letGo = (e) => {
+  if (pull?.on) {
+    const close = e.type === 'touchend' && (pull.dy > 120 || (pull.dy > 30 && pull.dy / (e.timeStamp - pull.at) > 0.5));
+    sheet.getBoundingClientRect(); // from here it slides on, down or back up
+    sheet.style.transition = sheet.style.translate = '';
+    if (close) sheet.close();
+  }
+  pull = null;
+};
+sheet.addEventListener('touchend', letGo);
+sheet.addEventListener('touchcancel', letGo);
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 sheet.addEventListener('close', () => play());
 

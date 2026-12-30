@@ -26,4 +26,9 @@ export const DECKS = {
   scheidbaar: 'Scheidbare werkwoorden',
   'meer-werkwoorden': 'Meer werkwoorden',
 };
+/* The reel whose picture stands for a deck, where the first one has only words. */
+export const COVER = {
+  'drie-plaatjes': 'drie-plaatjes-03', 'mogelijke-vragen': 'mogelijke-vragen-07', 'moeilijke-vragen': 'moeilijke-vragen-01',
+  'wat-vindt-u': 'wat-vindt-u-05', scheidbaar: 'scheidbaar-05', 'meer-werkwoorden': 'meer-werkwoorden-01',
+};
 export const themeOf = (deck) => THEMES.find((t) => t.decks.includes(deck));

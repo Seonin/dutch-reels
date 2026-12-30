@@ -10,6 +10,7 @@
   --soft: oklch(0.43 0.02 60);
   --orange: oklch(0.65 0.205 38);
   --rust: oklch(0.5 0.16 36);
+  --teal: oklch(0.5 0.07 180);
   --top: calc(48px + env(safe-area-inset-top));
   --foot: calc(56px + env(safe-area-inset-bottom));
   --stage: min(100vw, calc((100dvh - var(--top) - var(--foot)) * 1080 / 1530));
@@ -30,7 +31,7 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 /* ---- Top: themes ---- */
 .top { position: fixed; inset: 0 0 auto; z-index: 2; height: var(--top); padding-top: env(safe-area-inset-top); display: flex; background: var(--paper); }
 .menu { width: 52px; height: 48px; display: grid; place-items: center; flex: none; }
-.menu.due { position: relative; &::after { content: ''; position: absolute; top: 9px; right: 10px; width: 11px; height: 11px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 2px var(--paper); } }
+.menu.due { position: relative; &::after { content: ''; position: absolute; top: 6px; right: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); } }
 .tabs {
   display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding-right: 16px;
   mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 28px), transparent);
@@ -61,7 +62,7 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 .t-oefenen .q { padding-top: 2.4cqw; }
 
 /* Herhalen: a sheet of paper over the word. In every word clip the picture ends at 45% and the word starts below it. */
-.feed.review { overflow: hidden; }
+.feed.round { overflow: hidden; }
 .cover {
   position: absolute; inset: 44.7% 0 0; padding: 5cqw 5cqw 0; background: var(--paper); visibility: hidden;
   & i { display: block; width: 58cqw; height: 15cqw; border: 2px dashed var(--soft); rotate: -1deg; }
@@ -103,10 +104,12 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
   &::-moz-range-thumb { opacity: 0; }
   &:active::before { height: 8px; }
 }
-.foot:has(.act:not([hidden])) .now svg { display: none; }
+/* Until the sound is on, the button in the footer is the only sound button. */
+body:has(#sound:not([hidden])) .rail [data-do='sound'] { display: none; }
 .now {
-  flex: 1; min-width: 0; height: 56px; padding: 6px 4px 0 18px; display: flex; align-items: center; justify-content: space-between; text-align: left;
+  flex: 1; min-width: 0; height: 56px; padding: 6px 4px 0 18px; display: flex; align-items: center; gap: 8px; text-align: left;
   & > span { min-width: 0; }
+  & svg { width: 20px; height: 20px; color: var(--soft); }
   & strong, & small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & strong { font-size: 15.5px; font-weight: 750; line-height: 1.25; }
   & small { font-size: 13.5px; color: var(--soft); }
@@ -136,29 +139,47 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
   &::backdrop { background: oklch(0.25 0.012 50 / 0.5); overflow: hidden; overscroll-behavior: contain; }
 }
 @starting-style { .sheet[open] { translate: 0 100%; } }
+.grab { flex: none; width: 40px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--line); }
 .bar {
-  display: flex; align-items: center; min-height: 60px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; min-height: 56px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line);
   & h2 { flex: 1; font: 400 25px/1.1 'Anton', sans-serif; text-transform: uppercase; outline: 0; }
   & #back { margin-left: -12px; }
 }
 .icon { width: 46px; height: 46px; display: grid; place-items: center; }
 .body {
   flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px calc(32px + env(safe-area-inset-bottom));
-  & h3 { margin: 22px 0 8px; font-size: 14px; font-weight: 750; color: var(--rust); }
+  & h3 { margin: 26px 0 8px; font: 400 18px/1.2 'Anton', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; }
 }
 .decks {
   & li + li { border-top: 1px solid var(--line); }
   & button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 10px 0; text-align: left; &:active { background: var(--paper-2); } }
-  & img { width: 84px; height: 56px; object-fit: cover; object-position: top; background: var(--paper); }
-  & img.mid { object-position: 0 32%; }
-  & button > span { flex: 1; }
+  & img { width: 84px; height: 53px; object-fit: cover; object-position: top; background: var(--paper); }
+  & button > span { flex: 1; min-width: 0; }
   & strong { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; }
-  & small { font-size: 14px; color: var(--soft); }
+  & small { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--soft); & svg { width: 14px; height: 14px; stroke-width: 3.5; color: var(--teal); } }
 }
+:is(.tile, .decks) img:is(.whole, .vraag, .uitleg) { object-position: 0 24%; }
+.tile img.uitleg { object-position: 0 16%; }
+.progress { display: block; height: 4px; margin-top: 6px; background: linear-gradient(90deg, var(--teal) calc(var(--p) * 100%), var(--line) 0); }
+.meta { margin-top: 16px; font-size: 15px; font-weight: 600; color: var(--soft); & + .starts { margin-top: 14px; } }
+.search {
+  position: relative; display: block; margin-top: 14px;
+  & svg { position: absolute; left: 13px; top: 13px; width: 20px; height: 20px; pointer-events: none; }
+  & input { width: 100%; height: 46px; padding: 0 12px 0 42px; font: inherit; font-size: 17px; color: inherit; background: none; border: 2px solid var(--ink); border-radius: 0; appearance: none; -webkit-appearance: none; &::placeholder { color: var(--soft); opacity: 1; } &:focus { outline: 0; border-color: var(--orange); } }
+}
+#found > .empty { margin: 16px 0 12px; &:empty { display: none; } }
+.review { margin-top: 14px; padding: 14px 16px 16px; background: var(--paper); & h3 { margin: 0 0 4px; } & .starts { margin-top: 12px; } }
+.row {
+  width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--line); text-align: left;
+  & strong { flex: 1; font-size: 17px; font-weight: 700; } & small { font-size: 14px; color: var(--soft); } &:active { background: var(--paper-2); }
+}
+/* The name of the part you are in stays in view. */
+.part h3 { position: sticky; top: -4px; z-index: 1; margin: 18px -16px 0; padding: 8px 16px; background: var(--card); }
+.part .grid { padding-top: 3px; }
+.alone { margin-top: 18px; }
 .head { display: flex; align-items: end; justify-content: space-between; }
 .small { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 4px; margin-top: 8px; font-size: 15px; font-weight: 700; & svg { width: 18px; height: 18px; } }
 .review .start svg { fill: none; }
-.review > p:first-child { margin-top: 18px; }
 .starts { display: flex; gap: 10px; margin-top: 16px; }
 .picks h3 { margin: 18px 0 8px; }
 .chips {
@@ -174,11 +195,9 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 .tile {
   position: relative; width: 100%; text-align: left; vertical-align: top;
   & img { display: block; width: 100%; height: auto; aspect-ratio: 1.57; object-fit: cover; object-position: top; background: var(--paper); }
-  &:is(.t-vraag, .t-verhaal) img { object-position: 0 24%; }
-  &.high img { object-position: 0 5%; }
-  &.t-uitleg img { object-position: 0 16%; }
   & span { display: block; margin-top: 5px; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
-  & i { position: absolute; top: 4px; right: 4px; padding: 3px; background: var(--ink); color: var(--card); & svg { width: 13px; height: 13px; stroke-width: 3.5; } }
+  & small { display: block; margin-top: 1px; font-size: 12.5px; line-height: 1.25; color: var(--soft); }
+  & i { position: absolute; top: 0; right: 0; padding: 3px; background: var(--teal); color: var(--card); & svg { width: 12px; height: 12px; stroke-width: 4; } }
   &[aria-current] img { outline: 3px solid var(--orange); outline-offset: 0; }
   &:active { opacity: 0.75; }
 }
