@@ -38,3 +38,9 @@ export function upcoming() {
   const first = Math.min(...days);
   return { days: first - now, n: days.filter((d) => d === first).length };
 }
+/* The days after today that have words, soonest first: [[days from now, words], ...]. */
+export function agenda() {
+  const now = today(), days = new Map();
+  for (const id of WORDS.keys()) { const d = store.card(id)?.[1] - now; if (d > 0) days.set(d, (days.get(d) || 0) + 1); }
+  return [...days].sort((a, b) => a[0] - b[0]);
+}

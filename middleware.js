@@ -48,17 +48,23 @@ function loginPage(status, error) {
 <meta name="theme-color" content="#eae1ca">
 <title>Inloggen: Nederlands in reels</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;min-height:100dvh;padding:18dvh 24px 24px;background:#eae1ca;color:oklch(.25 .012 50);font:17px/1.45 system-ui,sans-serif}
-main{max-width:360px;margin:0 auto}
-h1{margin:0 0 12px;font:400 44px/1.04 Impact,"Haettenschweiler","Arial Narrow Bold",sans-serif;text-transform:uppercase}
-p{margin:0 0 28px}
+*,::before{box-sizing:border-box}
+body{margin:0;min-height:100dvh;padding:14dvh 24px 24px;background:#eae1ca;color:oklch(.25 .012 50);font:17px/1.45 system-ui,sans-serif}
+main{position:relative;max-width:360px;margin:0 auto;padding-left:44px}
+/* a line with three stops: the site, the password, the button */
+main::before{content:"";position:absolute;left:11px;top:20px;bottom:26px;width:6px;background:oklch(.53 .17 34)}
+h1,label,button{position:relative}
+h1::before,label::before,button::before{content:"";position:absolute;left:-44px;top:50%;width:28px;height:28px;margin-top:-14px;border:5px solid oklch(.53 .17 34);border-radius:50%;background:#eae1ca}
+h1::before{top:20px}
+button::before{border-color:oklch(.25 .012 50);background:oklch(.25 .012 50);box-shadow:0 0 0 4px #eae1ca}
+h1{margin:0 0 10px;font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+p{margin:0 0 30px}
 label{display:block;font-weight:700;margin-bottom:8px}
-input{width:100%;height:52px;font:inherit;padding:0 14px;border:2px solid oklch(.25 .012 50);border-radius:0;background:oklch(.985 .008 88);color:inherit}
+input{width:100%;height:52px;font:inherit;padding:0 14px;border:2px solid oklch(.25 .012 50);border-radius:6px;background:oklch(.985 .008 88);color:inherit}
 .user{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
-button{margin-top:14px;width:100%;height:52px;font:inherit;font-weight:700;border:0;border-radius:0;background:oklch(.25 .012 50);color:oklch(.985 .008 88);touch-action:manipulation}
+button{margin-top:16px;width:100%;height:52px;font:inherit;font-weight:700;border:0;border-radius:6px;background:oklch(.25 .012 50);color:oklch(.985 .008 88);touch-action:manipulation}
 button:active{opacity:.85}
-:focus-visible{outline:3px solid oklch(.65 .205 38);outline-offset:2px}
+:focus-visible{outline:3px solid oklch(.53 .17 34);outline-offset:2px}
 .err{margin:10px 0 0;font-weight:650;color:oklch(.45 .16 32)}
 </style></head><body>
 <main>

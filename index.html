@@ -16,30 +16,36 @@
 </head>
 <body>
 <h1 class="sr">Nederlands in reels</h1>
-<header class="top">
-  <button class="menu" id="open" type="button" aria-haspopup="dialog" aria-label="Alle thema's"></button>
-  <nav class="tabs" id="tabs" aria-label="Thema's"></nav>
+<header class="top" id="top">
+  <button class="now" id="now" type="button"></button>
+  <button class="act filter" id="filter" type="button" hidden></button>
+  <button class="act line" id="stop" type="button" data-stop hidden>Stop</button>
+  <div class="strip" id="strip" aria-hidden="true"></div>
 </header>
 <main class="feed" id="feed" tabindex="-1" aria-label="Reels"></main>
-<div class="foot">
+<!-- Not a modal: the places cover the feed, and the navigation below them keeps working. -->
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="bar">
+    <button class="icon" id="back" type="button"></button>
+    <h2 id="sheet-title" tabindex="-1" autofocus>Thema's</h2>
+    <label class="search" id="find" hidden><span class="sr">Zoek een woord</span><input type="search" id="search" placeholder="Zoek een woord" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  </div>
+  <nav class="jump" id="jump" aria-label="Ga naar een thema" hidden></nav>
+  <div class="body" id="body"></div>
+</dialog>
+<div class="foot" id="foot">
   <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Plaats in de video">
-  <button class="now" id="now" type="button" aria-haspopup="dialog"></button>
-  <button class="act filter" id="filter" type="button" aria-haspopup="dialog" hidden></button>
-  <button class="act sound" id="sound" type="button" hidden></button>
+  <nav class="nav" id="nav" aria-label="Menu">
+    <button type="button" id="watch" data-place="feed"></button>
+    <button type="button" id="open" data-place="themas"></button>
+    <button type="button" id="again" data-place="herhalen"></button>
+    <button type="button" id="saved" data-place="bewaard" data-saved></button>
+  </nav>
   <button class="act" id="reveal" type="button" hidden>Laat zien</button>
   <button class="act line" id="missed" type="button" hidden>Nog niet</button>
   <button class="act" id="knew" type="button" hidden>Wist ik</button>
 </div>
 <p class="toast" id="toast" role="status"></p>
-<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
-  <i class="grab" aria-hidden="true"></i>
-  <div class="bar">
-    <button class="icon" id="back" type="button" aria-label="Terug naar thema's"></button>
-    <h2 id="sheet-title" tabindex="-1" autofocus>Thema's</h2>
-    <form method="dialog"><button class="icon" id="close" aria-label="Sluiten"></button></form>
-  </div>
-  <div class="body" id="body"></div>
-</dialog>
 <noscript>Zet JavaScript aan om de reels te bekijken.</noscript>
 </body>
 </html>

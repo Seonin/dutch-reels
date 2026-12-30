@@ -32,3 +32,14 @@ export const COVER = {
   'wat-vindt-u': 'wat-vindt-u-05', scheidbaar: 'scheidbaar-05', 'meer-werkwoorden': 'meer-werkwoorden-01',
 };
 export const themeOf = (deck) => THEMES.find((t) => t.decks.includes(deck));
+/* Every deck is a line with its own number; the theme gives the colour (see [data-line] in style.css). */
+export const lineOf = (deck) => Object.keys(DECKS).indexOf(deck) + 1;
+/* The stations of a line: reels that follow each other in the same section. */
+export function stations(reels) {
+  const out = [];
+  for (const r of reels) {
+    const name = r.section === 'Vraag' ? 'Vragen' : r.section || (r.type === 'einde' ? 'Einde' : 'Begin');
+    if (out.at(-1)?.name === name) out.at(-1).reels.push(r); else out.push({ name, reels: [r] });
+  }
+  return out;
+}

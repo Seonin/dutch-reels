@@ -1,15 +1,16 @@
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/archivo/wght.css';
+import '@fontsource/barlow-semi-condensed/latin-600.css';
 import './style.css';
 import ALL from './reels.json';
-import { THEMES, DECKS, COVER, themeOf } from './decks.js';
+import { THEMES, DECKS, COVER, themeOf, lineOf, stations } from './decks.js';
 import { store } from './store.js';
 import { icon } from './icons.js';
 import { GROUPS, EXAM, NONE, isOn, label as filterName, pick, matches } from './filter.js';
-import { plan, grade, due, round, size, upcoming } from './review.js';
+import { plan, grade, due, round, size, agenda } from './review.js';
 
 const $ = (id) => document.getElementById(id);
-const feed = $('feed'), scrub = $('scrub'), sheet = $('sheet'), body = $('body');
+const feed = $('feed'), scrub = $('scrub'), sheet = $('sheet'), body = $('body'), top = $('top');
 const V = import.meta.env.VITE_CLIPS || '/v1';
 const src = (r) => `${V}/${r.id}.mp4`;
 const thumb = (r) => `${V}/${r.id}${r.tile ? '-t' : ''}.jpg`;
@@ -42,7 +43,7 @@ const at = (id) => list.findIndex((r) => r.id === id);
 function setList(next, f, id, rev = null) {
   list = next; filter = f; review = rev;
   if (!review) store.set('filter', isOn(f) ? f : null);
-  feed.classList.toggle('round', !!review);
+  feed.classList.toggle('review', !!review);
   for (const v of pool) { v.pause(); v.remove(); v.i = -1; }
   current = -1;
   shells = list.map((r, i) => shell(r, i));
@@ -61,11 +62,13 @@ function show(id) {
 
 const rail = (r) => `
   <div class="rail">
-    <button type="button" data-do="sound" aria-pressed="${soundOn}">${soundOn ? icon.soundOn : icon.soundOff}<span>Geluid</span></button>
     <button type="button" data-do="save" aria-pressed="${store.isSaved(r.id)}">${icon.bookmark}<span>Bewaar</span></button>
     ${review ? '' : `<button type="button" data-do="auto" aria-pressed="${store.get('auto')}">${icon.auto}<span>Auto</span></button>`}
     <button type="button" data-do="speed" aria-label="Tempo ${label(store.get('speed'))}"><b>${label(store.get('speed'))}</b><span>Tempo</span></button>
+    ${soundButton()}
   </div>`;
+/* The only sound button. Until you choose, it is a dark sign that asks for a tap. */
+const soundButton = () => `<button type="button" data-do="sound" aria-pressed="${soundOn}"${soundOn || muteChosen ? '' : ' class="ask"'}>${soundOn ? icon.soundOn : icon.soundOff}<span>${soundOn || muteChosen ? 'Geluid' : 'Geluid aan'}</span></button>`;
 const label = (s) => `${String(s).replace('.', ',')}×`;
 
 function fill(i) {
@@ -75,7 +78,7 @@ function fill(i) {
     <div class="stage">
       ${r.q ? `<p class="q" hidden>${esc(r.q)}</p>` : ''}
       ${(r.caps || []).map((c) => `<p class="cap" style="--y:${c[3]}%" hidden>${esc(c[2])}</p>`).join('')}
-      ${review ? '<div class="cover"><i></i><strong>Weet je het nog?</strong><p>Kijk naar het plaatje. Zeg het woord hardop.</p></div>' : ''}
+      ${review ? '<div class="cover"><i>?</i><strong>Weet je het nog?</strong><p>Kijk naar het plaatje. Zeg het woord hardop.</p></div>' : ''}
       <div class="wait" aria-hidden="true"></div>
       <div class="flash" aria-hidden="true">${icon.play}</div>
       <div class="oops" hidden><p>Deze reel laadt niet. Controleer je internet.</p><button type="button" data-do="retry">Opnieuw</button></div>
@@ -152,11 +155,6 @@ function activate(i) {
   if (review) review.step = 'ask';
   else { store.visit(r.id, theme.id); history.replaceState(null, '', `#${r.id}`); }
   footer(r);
-  for (const t of $('tabs').children) {
-    const on = !review && t.dataset.theme === theme.id;
-    if (on && t.getAttribute('aria-current') !== 'true') $('tabs').scrollTo({ left: t.offsetLeft - 60, behavior: calm.matches ? 'auto' : 'smooth' });
-    t.setAttribute('aria-current', on);
-  }
   paint(0);
   if (v.readyState < 3) state(v, 'busy', true);
   play(v);
@@ -172,7 +170,7 @@ function paint(t) {
   if (q) q.hidden = !(t >= r.qt[0] && t <= r.qt[1]);
   el.querySelectorAll('.cap').forEach((c, n) => { c.hidden = !(t >= r.caps[n][0] && t < r.caps[n][1]); });
 }
-const see = (id) => { if (!store.isSeen(id)) { store.see(id); plan(id); } };
+const see = (id) => { if (!store.isSeen(id)) { store.see(id); plan(id); paintStrip(); } };
 function tick(v) {
   paint(v.currentTime);
   if (v.currentTime > list[current].dur * 0.8) see(list[current].id);
@@ -205,10 +203,10 @@ function setSound(on) {
   soundOn = on;
   const v = player();
   if (v) v.muted = !on;
-  $('sound').hidden = on || muteChosen || !!review;
   document.querySelectorAll('[data-do=sound]').forEach((b) => {
-    b.setAttribute('aria-pressed', on);
-    b.querySelector('svg').outerHTML = on ? icon.soundOn : icon.soundOff;
+    const focus = b === document.activeElement;
+    b.outerHTML = soundButton();
+    if (focus) shells[current]?.querySelector('[data-do=sound]')?.focus({ preventScroll: true });
   });
 }
 function unlockSound() {
@@ -228,9 +226,10 @@ function toggle() {
 }
 function save() {
   const r = list[current], on = store.toggleSaved(r.id);
-  shells[current].querySelector('[data-do=save]').setAttribute('aria-pressed', on);
-  toast(on ? 'Bewaard. Je vindt hem in het menu.' : 'Niet meer bewaard.');
+  paintSaved();
+  toast(on ? 'De reel staat nu bij Bewaard.' : 'Niet meer bewaard.');
 }
+const paintSaved = () => feed.querySelectorAll('[data-do=save]').forEach((b) => b.setAttribute('aria-pressed', store.isSaved(list[b.closest('.reel').dataset.i].id)));
 const actions = {
   save,
   auto() {
@@ -264,9 +263,8 @@ feed.addEventListener('click', (e) => {
   if (held) return toggle();
   tapTimer = setTimeout(() => { tapTimer = 0; toggle(); }, 230);
 });
-$('sound').innerHTML = `${icon.soundOff}<span>Geluid aan</span>`;
-$('sound').addEventListener('click', unlockSound);
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && sheet.open) return leave();
   if (sheet.open || e.target.closest('button,input')) return;
   if (e.key === ' ') { e.preventDefault(); covered() ? reveal() : toggle(); }
   if (review) return; // a round only moves on with an answer
@@ -293,9 +291,12 @@ function stopReview() {
   const { back } = review;
   setList(back.list, back.filter, back.id);
 }
+/* The answer buttons come where your thumb just was, so a quick second tap must not count as an answer. */
+const tooSoon = () => performance.now() - (review.tapped ?? -1e3) < 450;
 function reveal() {
-  if (review?.step !== 'ask') return;
+  if (review?.step !== 'ask' || tooSoon()) return;
   review.step = 'shown';
+  review.tapped = performance.now();
   shells[current].classList.remove('asking');
   const v = player();
   if (v.readyState) v.currentTime = 0;
@@ -305,8 +306,9 @@ function reveal() {
   if (!soundOn && !muteChosen) unlockSound(); else play();
 }
 function answer(knew) {
-  if (review?.step !== 'shown') return;
+  if (review?.step !== 'shown' || tooSoon()) return;
   review.step = 'moving';
+  review.tapped = performance.now();
   player()?.pause();
   const r = list[current];
   // Only the first answer counts. A word you missed also comes back at the end of this round.
@@ -326,149 +328,191 @@ $('reveal').addEventListener('click', reveal);
 $('knew').addEventListener('click', () => answer(true));
 $('missed').addEventListener('click', () => answer(false));
 
-/* ---------- Header and footer ---------- */
-/* A dot on the menu button: there are words to review. */
-function ready() {
-  const n = due().length;
-  $('open').classList.toggle('due', n > 0);
-  $('open').setAttribute('aria-label', n ? `Alle thema's, ${words(n)} om te herhalen` : 'Alle thema\'s');
+$('stop').addEventListener('click', () => { held = false; stopReview(); play(); });
+
+/* ---------- The line: numbers, stops and stations ---------- */
+const inDeck = (d) => ALL.filter((r) => r.cat === d);
+const nr = (d) => `<b class="nr" data-line="${themeOf(d).id}"><span class="sr">Lijn </span>${lineOf(d)}</b>`;
+/* A line on its side. Up to 24 stops each get their own dot; on a longer line only the stations do. The first and last stop are a bar. */
+const track = (reels, heads = new Set()) => `<span class="track${reels.length > 24 ? '' : ' dots'}" style="--n:${reels.length}">${reels.map((r) =>
+  `<i class="${r.type === 'intro' || r.type === 'einde' ? 'end' : heads.has(r.id) ? 'st' : ''}${store.isSeen(r.id) ? ' seen' : ''}"></i>`).join('')}</span>`;
+const deckTrack = (d) => { const rs = inDeck(d); return track(rs, new Set(stations(rs).map((s) => s.reels[0].id))); };
+
+/* The slim line under the name in the feed. It is only drawn again on another line; else the marker moves. */
+let drawn = null;
+function paintStrip() {
+  const whole = !review && !isOn(filter), r = list[current];
+  const reels = whole ? inDeck(r.cat) : list, key = whole ? r.cat : `${isOn(filter)}${list.length}${list[0].id}`;
+  if (key !== drawn) { $('strip').innerHTML = `${whole ? deckTrack(r.cat) : track(reels)}<b class="here"></b>`; $('strip').style.setProperty('--n', reels.length); drawn = key; }
+  const i = whole ? reels.indexOf(r) : current;
+  $('strip').style.setProperty('--at', i);
+  const gap = $('strip').clientWidth / reels.length;
+  $('strip').querySelectorAll('i').forEach((el, n) => {
+    el.classList.toggle('seen', review ? n < i : store.isSeen(reels[n].id));
+    el.classList.toggle('near', n !== i && Math.abs(n - i) * gap < 15); // no room for its stop next to the marker
+  });
 }
-$('open').innerHTML = icon.grid;
+
+/* ---------- Header and navigation ---------- */
+const PLACES = { feed: ['Kijken', icon.play], themas: ['Thema\'s', icon.route], herhalen: ['Herhalen', icon.again], bewaard: ['Bewaard', icon.bookmark] };
+for (const b of $('nav').children) { const [name, svg] = PLACES[b.dataset.place]; b.innerHTML = `${svg}<span>${name}</span>`; }
+$('again').insertAdjacentHTML('beforeend', '<em hidden></em>');
 $('back').innerHTML = icon.back;
-$('close').innerHTML = icon.close;
-$('tabs').innerHTML = THEMES.map((t) => `<button type="button" data-theme="${t.id}">${t.name}</button>`).join('');
-$('tabs').addEventListener('click', (e) => {
-  const id = e.target.closest('button')?.dataset.theme;
-  if (!id) return;
-  const theme = THEMES.find((t) => t.id === id);
-  // Already in this theme: go to its start. Otherwise pick up where you left off.
-  const start = ALL.find((r) => r.cat === theme.decks[0]).id;
-  const here = themeOf(list[current].cat).id === id, last = store.get('at')[id];
-  // A theme is always the whole theme, so this also turns the filter off.
-  if (list !== ALL) return setList(ALL, NONE, here || !byId.has(last) ? start : last);
-  go(at(here || !byId.has(last) ? start : last));
-});
+/* The number on Herhalen: words that are ready. */
+function ready() {
+  const n = due().length, em = $('again').querySelector('em');
+  em.hidden = !n;
+  em.innerHTML = `${n}<span class="sr"> ${n === 1 ? 'woord' : 'woorden'} klaar</span>`;
+}
 function footer(r) {
   ready();
+  $('nav').hidden = !!review; // a round has one way forward: answer. Stop is at the top.
+  $('stop').hidden = !review;
+  $('now').disabled = !!review;
   $('reveal').hidden = !covered();
   $('knew').hidden = $('missed').hidden = !review || covered();
-  $('sound').hidden = soundOn || muteChosen || !!review;
+  top.dataset.line = review ? 'herhalen' : themeOf(r.cat).id;
+  paintStrip();
   if (review) {
     $('filter').hidden = true;
-    $('now').innerHTML = `<span><strong>Herhalen</strong><small>${current + 1} van ${list.length}</small></span>`;
+    $('now').innerHTML = `<b class="nr" data-line="herhalen">${icon.again}</b><span><strong>Herhalen</strong><small>${current + 1} van ${list.length}</small></span>`;
     return;
   }
-  const where = r.nr ? `${r.section}: ${r.nr} van ${r.of}`
+  const where = r.nr ? `${r.nr} van ${r.of} \u00b7 ${r.section}`
     : { intro: 'Begin', einde: 'Einde', oefenen: `${r.section}: oefenen` }[r.type] || r.section || r.title;
   const on = isOn(filter);
-  $('now').innerHTML = `<span><strong>${on ? filterName(filter) : DECKS[r.cat]}</strong><small>${on ? `Vraag ${current + 1} van ${list.length}` : esc(where)}</small></span>${icon.up}`;
+  $('now').innerHTML = `${nr(r.cat)}<span><strong>${on ? filterName(filter) : DECKS[r.cat]}</strong><small>${on ? `Vraag ${current + 1} van ${list.length}` : esc(where)}</small><span class="sr">. Bekijk de hele lijn</span></span>${icon.down}`;
   $('filter').hidden = themeOf(r.cat).id !== 'examen';
   $('filter').classList.toggle('on', on);
   $('filter').setAttribute('aria-label', on ? `Filter: ${filterName(filter)}` : 'Filter');
 }
 
-/* ---------- Themes sheet ---------- */
-const inDeck = (d) => ALL.filter((r) => r.cat === d);
-const LIST = new Set(['woord', 'oefenen', 'verhaal', 'vraag', 'uitleg']);
-const img = (r) => `<img src="${thumb(r)}" alt="" width="240" height="340" loading="lazy" decoding="async" class="${r.tile ? 'whole' : r.type}">`;
-const card = (r, withDeck) => `<li><button type="button" class="tile t-${r.type}" data-go="${r.id}"${r.id === list[current]?.id ? ' aria-current="true"' : ''}>
-  ${img(r)}<span>${esc(r.title)}</span>${withDeck ? `<small>${DECKS[r.cat]}</small>` : ''}${store.isSeen(r.id) ? `<i>${icon.check}<b class="sr">bekeken</b></i>` : ''}</button></li>`;
-const seenIn = (all) => all.filter((r) => store.isSeen(r.id)).length;
-const progress = (n, of) => (n ? `<span class="progress" style="--p:${n / of}"></span>` : '');
-function deckRow(d) {
-  const all = inDeck(d), n = seenIn(all);
-  return `<li><button type="button" data-deck="${d}">${img(byId.get(COVER[d]) || all[0])}
-    <span><strong>${DECKS[d]}</strong><small>${n === all.length ? `${icon.check}Alles bekeken` : n ? `${n} van ${all.length} bekeken` : `${all.length} reels`}</small>${progress(n, all.length)}</span>${icon.right}</button></li>`;
-}
-
-function reviewBlock() {
-  if (review) return '<p>Je bent aan het herhalen.</p><div class="starts"><button type="button" class="start alt" data-stop>Stop met herhalen</button></div>';
-  const n = due().length, next = upcoming();
-  if (n) return `<p>Je ziet het plaatje en zegt zelf het woord. Er ${n === 1 ? 'staat' : 'staan'} ${words(n)} klaar.</p>
-    <div class="starts"><button type="button" class="start" data-review>${icon.again}Herhaal ${words(size(n))}</button></div>`;
-  if (next) return `<p>Klaar voor vandaag. ${next.days === 1 ? 'Morgen' : `Over ${next.days} dagen`} ${next.n === 1 ? 'komt' : 'komen'} er ${words(next.n)} terug.</p>`;
-  return '<p>Bekijk eerst een paar woorden. Morgen kun je ze hier herhalen.</p>';
-}
-function showDone({ missed, total }) {
-  $('sheet-title').textContent = 'Klaar';
-  $('back').hidden = false;
-  const n = due().length;
-  body.innerHTML = `<section class="review"><p>Je wist ${total - missed.length} van de ${words(total)}.</p>
-    <div class="starts">${n ? `<button type="button" class="start" data-review>${icon.again}Herhaal nog ${words(size(n))}</button>` : ''}
-    <button type="button" class="start${n ? ' alt' : ''}" data-close>Verder kijken</button></div></section>
-    ${missed.length ? `<section><h3>Deze komen morgen terug</h3><ul class="grid">${missed.map((id) => card(byId.get(id))).join('')}</ul></section>` : ''}`;
+/* ---------- Places: Thema's, a line, Herhalen, Bewaard ---------- */
+const isHere = (r) => r.id === list[current]?.id;
+const pic = (r) => `<img class="${r.tile ? 'whole' : r.type}" src="${thumb(r)}" alt="" width="240" height="340" loading="lazy" decoding="async">`;
+/* One stop on a line that goes down the page. */
+const stop = (r, extra = '', seen = store.isSeen(r.id), deck = '') => `<li class="stop${seen ? ' seen' : ''}${isHere(r) ? ' at' : ''}"><button type="button" data-go="${r.id}"${isHere(r) ? ' aria-current="true"' : ''}>
+  ${pic(r)}
+  <span>${esc(r.title)}${deck && `<em>${deck}</em>`}${isHere(r) ? '<small>Je bent hier</small>' : ''}</span>${seen ? '<b class="sr">bekeken</b>' : ''}</button><i>${icon.check}</i>${extra}</li>`;
+const title = (html, back = '') => {
+  $('sheet-title').innerHTML = html;
+  $('back').hidden = !back;
+  $('back').dataset.to = back;
+  $('find').hidden = $('jump').hidden = true;
+  $('back').setAttribute('aria-label', back === 'feed' ? 'Terug naar de reel' : 'Terug naar thema\'s');
   body.scrollTop = 0;
-}
-let query = '', themesTop = 0; // so Back brings you to the place you came from
-function showThemes(back) {
-  $('sheet-title').textContent = 'Thema\'s';
-  $('back').hidden = true;
-  if (!back) { query = ''; themesTop = 0; }
-  body.innerHTML = `<label class="search">${icon.search}<span class="sr">Zoek een woord</span><input type="search" id="search" placeholder="Zoek een woord" value="${esc(query)}" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div id="found"></div>`;
+};
+
+const deckRow = (d) => {
+  const all = inDeck(d), seen = all.filter((r) => store.isSeen(r.id)).length, here = d === list[current].cat;
+  return `<li data-line="${themeOf(d).id}"><button type="button" data-deck="${d}"${here ? ' aria-current="true"' : ''}>${nr(d)}
+    <strong>${DECKS[d]}</strong><small>${seen === all.length ? 'Alles bekeken' : seen ? `${seen} van ${all.length} bekeken` : `${all.length} reels`}${here ? '<em>Je bent hier</em>' : ''}</small>
+    ${deckTrack(d)}
+    ${pic(byId.get(COVER[d]) || all[0])}</button></li>`;
+};
+function showThemes(from) {
+  title('Thema\'s');
+  $('find').hidden = false;
+  if (from === undefined) $('search').value = ''; // Terug keeps what you were looking for
   paintThemes();
-  body.scrollTop = themesTop;
+  if (!plain($('search').value)) body.querySelector(`[data-deck="${from || list[current].cat}"]`).scrollIntoView({ block: 'center' });
 }
 function paintThemes() {
-  if (plain(query)) return paintSearch();
-  const saved = store.saved().filter((id) => byId.has(id)).length;
-  $('found').innerHTML = `<section class="review"><h3>Herhalen</h3>${reviewBlock()}</section>
-    <button type="button" class="row" data-saved>${icon.bookmark}<strong>Bewaard</strong><small>${saved || 'Nog niets'}</small>${icon.right}</button>
-    ${THEMES.map((t) => `<section><div class="head"><h3>${t.name}</h3>${t.id === 'examen' ? `<button type="button" class="small" data-filter>${icon.filter}Filter</button>` : ''}</div><ul class="decks">${t.decks.map(deckRow).join('')}</ul></section>`).join('')}`;
+  const query = plain($('search').value);
+  $('jump').hidden = !!query;
+  if (query) return paintSearch(query);
+  const n = due().length, at = store.get('at');
+  body.innerHTML = `${n ? `<button type="button" class="ready" data-review>${icon.again}<span>Herhaal ${words(size(n))}</span>${icon.right}</button>` : ''}
+  ${THEMES.map((t) => `<section id="t-${t.id}" data-line="${t.id}"><div class="head"><h3>${t.name}</h3>
+    ${t.id === 'examen' ? `<button type="button" data-filter>${icon.filter}Filter</button>` : ''}
+    ${byId.has(at[t.id]) ? `<button type="button" data-go="${at[t.id]}">Verder<span class="sr"> met ${t.name}</span>${icon.right}</button>` : ''}</div>
+    <ul class="lines">${t.decks.map(deckRow).join('')}</ul></section>`).join('')}`;
 }
+$('find').insertAdjacentHTML('afterbegin', icon.search);
+$('jump').innerHTML = THEMES.map((t) => `<button type="button" data-line="${t.id}" data-to="t-${t.id}">${t.name}</button>`).join('');
+$('jump').addEventListener('click', (e) => {
+  const to = e.target.closest('button')?.dataset.to;
+  if (to) body.scrollTo({ top: $(to).offsetTop, behavior: calm.matches ? 'auto' : 'smooth' });
+});
 
 /* Search in the titles. Accents and capitals do not matter; words that start with what you type come first. */
 const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const LIST = new Set(['woord', 'oefenen', 'verhaal', 'vraag', 'uitleg']);
 const TITLES = ALL.filter((r) => LIST.has(r.type)).map((r) => [plain(r.title), r]);
-function paintSearch() {
-  const parts = plain(query).split(/\s+/), all = (t) => parts.every((p) => t.includes(p));
+function paintSearch(query) {
+  const parts = query.split(/\s+/), all = (t) => parts.every((p) => t.includes(p));
   const starts = (t) => t.split(/[^a-z0-9]+/).some((w) => w.startsWith(parts[0]));
   const decks = Object.keys(DECKS).filter((d) => all(plain(DECKS[d])));
   const hits = TITLES.filter(([t]) => all(t)).sort((a, b) => starts(b[0]) - starts(a[0])).map(([, r]) => r);
   const n = hits.length;
-  $('found').innerHTML = `${decks.length ? `<ul class="decks">${decks.map(deckRow).join('')}</ul>` : ''}
-    <p class="empty" role="status">${n ? `${n} ${n === 1 ? 'reel' : 'reels'}` : decks.length ? '' : `Niets gevonden voor \u2018${esc(query.trim())}\u2019. Probeer een korter woord.`}</p>
-    <ul class="grid">${hits.slice(0, 60).map((r) => card(r, true)).join('')}</ul>`;
-}
-function showSaved() {
-  $('sheet-title').textContent = 'Bewaard';
-  $('back').hidden = false;
-  const saved = store.saved().filter((id) => byId.has(id)).reverse(); // newest first
-  body.innerHTML = saved.length ? `<ul class="grid alone">${saved.map((id) => card(byId.get(id), true)).join('')}</ul>`
-    : '<p class="empty alone">Nog niets bewaard. Tik twee keer op een reel om hem hier te bewaren.</p>';
+  body.innerHTML = `${decks.length ? `<ul class="lines">${decks.map(deckRow).join('')}</ul>` : ''}
+    <p class="empty" role="status">${n ? `${n} ${n === 1 ? 'reel' : 'reels'}` : decks.length ? '' : `Niets gevonden voor \u2018${esc($('search').value.trim())}\u2019. Probeer een korter woord.`}</p>
+    <ul class="hits">${hits.slice(0, 60).map((r) => stop(r, '', undefined, DECKS[r.cat])).join('')}</ul>`;
   body.scrollTop = 0;
 }
+$('search').addEventListener('input', paintThemes);
+$('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); }); // puts the keyboard away
+
+const SIGN = new Set(['kaart', 'intro', 'einde', 'verhaal']); // reels that are the station itself
 function showDeck(d) {
-  $('sheet-title').textContent = DECKS[d];
-  $('back').hidden = false;
-  const all = inDeck(d), n = seenIn(all), exam = themeOf(d).id === 'examen';
+  const all = inDeck(d), seen = all.filter((r) => store.isSeen(r.id)).length;
   // Go on after the last reel you watched here; skipped reels come after that.
-  const next = all.slice(all.findLastIndex((r) => store.isSeen(r.id)) + 1)[0] || all.find((r) => !store.isSeen(r.id));
-  const half = n && next;
-  const groups = new Map();
-  for (const r of inDeck(d)) {
-    if (!LIST.has(r.type)) continue;
-    const g = r.section === 'Vraag' ? 'Vragen' : r.section;
-    groups.set(g, [...(groups.get(g) || []), r]);
-  }
-  body.innerHTML = `${n ? `<p class="meta">${n === all.length ? 'Alles bekeken' : `${n} van ${all.length} bekeken`}${progress(n, all.length)}</p>` : ''}
-    <div class="starts"><button type="button" class="start" data-go="${(half ? next : all[0]).id}">${icon.play}${half ? 'Ga verder' : n ? 'Bekijk opnieuw' : 'Begin'}</button>
-    ${half ? `<button type="button" class="start alt" data-go="${all[0].id}">Vanaf het begin</button>` : ''}
-    ${exam ? `<button type="button" class="start alt" data-filter${half ? ' aria-label="Filter"' : ''}>${icon.filter}${half ? '' : 'Filter'}</button>` : ''}</div>`
-    + [...groups].map(([g, rs]) => `<section class="part"><h3>${esc(g)}</h3><ul class="grid">${rs.map((r) => card(r)).join('')}</ul></section>`).join('');
-  body.scrollTop = 0;
-  body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  const next = seen ? all[all.findLastIndex((r) => store.isSeen(r.id)) + 1] || all.find((r) => !store.isSeen(r.id)) : null;
+  title(`${nr(d)}<span>${DECKS[d]}</span>`, 'themas');
+  body.innerHTML = `<div class="starts">${next ? `<button type="button" class="start" data-go="${next.id}">${icon.play}<span>Verder: ${esc(next.title)}</span></button>` : ''}
+    <button type="button" class="start${next ? ' alt' : ''}" data-go="${all[0].id}">${next ? 'Vanaf het begin' : `${icon.play}${seen ? 'Bekijk opnieuw' : 'Begin'}`}</button>
+    ${themeOf(d).id === 'examen' ? `<button type="button" class="start alt" data-filter>${icon.filter}Filter</button>` : ''}</div>
+    <p class="count">${seen === all.length ? 'Alles bekeken' : `${seen} van ${all.length} bekeken`}</p>
+    <div class="line" data-line="${themeOf(d).id}">${stations(all).map(({ name, reels }) => {
+    const r = reels[0], own = SIGN.has(r.type);
+    return `<section><h3 class="station${own && store.isSeen(r.id) ? ' seen' : ''}${own && isHere(r) ? ' at' : ''}">${own
+      ? `<button type="button" data-go="${r.id}"${isHere(r) ? ' aria-current="true"' : ''}>${esc(name)}${isHere(r) ? '<small>Je bent hier</small>' : ''}</button>`
+      : `<span>${esc(name)}</span>`}<i></i></h3><ul>${(own ? reels.slice(1) : reels).map((x) => stop(x)).join('')}</ul></section>`;
+  }).join('')}</div>`;
+  body.querySelector('.line [aria-current]')?.scrollIntoView({ block: 'center' });
+}
+
+const day = (n) => (n === 1 ? 'Morgen' : `Over ${n} dagen`);
+/* The words that come back later, as stops on a line. */
+const agendaLine = () => {
+  const a = agenda().slice(0, 6);
+  return a.length ? `<h3 class="sub">Deze woorden komen terug</h3><ul class="line days" data-line="herhalen">${a.map(([d, n]) => `<li><strong>${day(d)}</strong><span>${words(n)}</span><i></i></li>`).join('')}</ul>` : '';
+};
+function showReview() {
+  title('Herhalen');
+  const n = due().length, more = agenda().length;
+  body.innerHTML = `<section class="board">${n
+    ? `<p><span>Er ${n === 1 ? 'staat' : 'staan'}</span><b>${n}</b><span>${n === 1 ? 'woord' : 'woorden'} klaar</span></p><button type="button" data-review>${icon.again}Herhaal ${words(size(n))}</button>`
+    : `<p>${more ? 'Klaar voor vandaag' : 'Nog geen woorden'}</p><button type="button" data-close>${icon.play}Kijken</button>`}</section>
+    <p class="how">${n ? 'Je ziet het plaatje. Zeg zelf het woord en kijk of het goed is.'
+    : more ? 'Er staan nu geen woorden klaar.' : 'Bekijk eerst een paar woorden. Morgen kun je ze hier herhalen.'}</p>${agendaLine()}`;
+}
+function showDone({ missed, total }) {
+  title('Klaar');
+  const n = due().length;
+  body.innerHTML = `<section class="board"><p><span>Je wist</span><b>${total - missed.length}</b><span>van de ${words(total)}</span></p>
+    <button type="button" data-close>${icon.play}Verder kijken</button>
+    ${n ? `<button type="button" class="alt" data-review>${icon.again}Herhaal nog ${words(size(n))}</button>` : ''}</section>
+    ${missed.length ? `<h3 class="sub">Deze komen morgen terug</h3><ul class="line" data-line="herhalen">${missed.map((id) => stop(byId.get(id), '', false)).join('')}</ul>` : ''}`;
+}
+/* Saved reels, sorted by line. A bookmark you tap off stays in view, so a mistake is easy to undo. */
+function showSaved() {
+  title('Bewaard');
+  const saved = store.saved().map((id) => byId.get(id)).filter(Boolean).reverse(); // newest first
+  body.innerHTML = saved.length ? Object.keys(DECKS).filter((d) => saved.some((r) => r.cat === d)).map((d) => `<section class="line saved" data-line="${themeOf(d).id}">
+    <h3 class="station"><button type="button" data-deck="${d}">${nr(d)}${DECKS[d]}${icon.right}</button></h3><ul>${saved.filter((r) => r.cat === d).map((r) =>
+    stop(r, `<button type="button" class="keep" data-keep="${r.id}" aria-pressed="true" aria-label="Bewaard: ${esc(r.title)}">${icon.bookmark}</button>`)).join('')}</ul></section>`).join('')
+    : `<div class="none">${icon.bookmark}<p>Nog niets bewaard. Tik twee keer op een reel, dan staat hij hier.</p><button type="button" class="start" data-close>Kijken</button></div>`;
 }
 
 /* ---------- Filter for the exam questions ---------- */
 let draft = NONE;
-function showFilter() {
-  $('sheet-title').textContent = 'Filter vragen';
-  $('back').hidden = false;
+function showFilter(fromFeed) {
+  title('Filter vragen', fromFeed ? 'feed' : 'themas');
   body.innerHTML = `<div class="picks">${GROUPS.map((g) => `<div role="group" aria-labelledby="g-${g.key}"><h3 id="g-${g.key}">${g.name}</h3><div class="chips">${g.options.map(([value, name]) =>
     `<button type="button" data-pick="${g.key}" data-value="${value}">${name}</button>`).join('')}</div></div>`).join('')}</div>
-    <div class="starts"><button type="button" class="start" data-apply></button><button type="button" class="start alt" data-clear>Wis</button></div>
-    <p class="empty" role="status"></p><ul class="grid found"></ul>`;
-  body.scrollTop = 0;
+    <p class="empty" role="status"></p><ul class="line found" data-line="examen"></ul>
+    <div class="starts under"><button type="button" class="start" data-apply></button><button type="button" class="start alt" data-clear>Wis filter</button></div>`;
   paintFilter();
 }
 function paintFilter() {
@@ -479,34 +523,51 @@ function paintFilter() {
   start.innerHTML = `${icon.play}${on ? `Bekijk ${n} ${n === 1 ? 'vraag' : 'vragen'}` : `Bekijk alle ${n} vragen`}`;
   body.querySelector('[data-clear]').hidden = !on;
   body.querySelector('.empty').textContent = n ? '' : 'Geen vragen gevonden. Zet een filter uit.';
-  body.querySelector('.found').innerHTML = found.map((r) => card(r)).join('');
+  body.querySelector('.found').innerHTML = found.map((r) => stop(r)).join('');
 }
 /* Without a filter the feed is simply the whole site again. */
 const apply = (id) => (isOn(draft) ? setList(matches(draft), draft, id) : show(id));
 
-function openSheet(deck, result) {
-  if (result) showDone(result); else if (deck === 'filter') { draft = filter; showFilter(); } else if (deck) showDeck(deck); else showThemes();
-  player()?.pause();
-  sheet.showModal();
-  if (deck && deck !== 'filter' && !result) body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+const draw = { themas: showThemes, herhalen: showReview, bewaard: showSaved, klaar: showDone, filter(arg, was) { draft = filter; showFilter(!was); } };
+let shown = ''; // the line you looked at last, so Terug brings you back to it
+/* Go to a place: one of `draw`, or the name of a deck. */
+function openSheet(place, arg) {
+  if (place === 'feed') return leave();
+  const was = sheet.open;
+  $('toast').classList.remove('on');
+  if (!was) { player()?.pause(); sheet.show(); }
+  if (draw[place]) draw[place](arg, was); else showDeck(shown = place);
+  top.inert = feed.inert = true;
+  document.body.classList.add('away');
+  mark({ klaar: 'herhalen' }[place] || (draw[place] && place !== 'filter' ? place : 'themas'));
+  ready();
+  $('sheet-title').focus({ preventScroll: true });
 }
-$('open').addEventListener('click', () => openSheet());
-$('now').addEventListener('click', () => openSheet(review ? undefined : isOn(filter) ? 'filter' : list[current].cat));
+/* Back to the reel. */
+function leave() {
+  if (!sheet.open) return;
+  top.inert = feed.inert = false; // before closing, so the focus can go back to where it was
+  document.body.classList.remove('away');
+  sheet.close();
+  mark('feed');
+}
+const mark = (place) => { for (const b of $('nav').children) b.dataset.place === place ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); };
+mark('feed');
+$('nav').addEventListener('click', (e) => {
+  const to = e.target.closest('button')?.dataset.place;
+  if (to) openSheet(to);
+});
+$('now').addEventListener('click', () => openSheet(isOn(filter) ? 'filter' : list[current].cat));
 $('filter').innerHTML = `${icon.filter}<span>Filter</span>`;
 $('filter').addEventListener('click', () => openSheet('filter'));
-$('back').addEventListener('click', () => { showThemes(true); $('sheet-title').focus(); });
+$('back').addEventListener('click', () => openSheet($('back').dataset.to, shown));
 body.addEventListener('click', (e) => {
   const b = e.target.closest('button');
-  if ($('found') && b && !b.dataset.go) themesTop = body.scrollTop;
-  if (b?.dataset.saved !== undefined) { showSaved(); return $('sheet-title').focus(); }
-  if (b?.dataset.close !== undefined) return sheet.close();
-  if (b?.dataset.review !== undefined || b?.dataset.stop !== undefined) {
-    sheet.close();
-    held = false;
-    return review ? stopReview() : startReview();
-  }
-  if (b?.dataset.deck) { showDeck(b.dataset.deck); $('sheet-title').focus(); }
-  if (b?.dataset.filter !== undefined) { draft = filter; showFilter(); $('sheet-title').focus(); }
+  if (b?.dataset.close !== undefined) return leave();
+  if (b?.dataset.review !== undefined) { leave(); held = false; return startReview(); }
+  if (b?.dataset.keep) { b.setAttribute('aria-pressed', store.toggleSaved(b.dataset.keep)); return paintSaved(); }
+  if (b?.dataset.deck) return openSheet(b.dataset.deck);
+  if (b?.dataset.filter !== undefined) return openSheet('filter');
   if (b?.dataset.pick) { draft = pick(draft, b.dataset.pick, b.dataset.value); paintFilter(); }
   if (b?.dataset.clear !== undefined) {
     draft = NONE;
@@ -518,7 +579,7 @@ body.addEventListener('click', (e) => {
   const id = b?.dataset.go || (b?.dataset.apply !== undefined && matches(draft)[0].id);
   if (id) {
     const filtering = b.closest('.found') || b.dataset.apply !== undefined;
-    sheet.close();
+    leave();
     held = false;
     if (filtering) apply(id);
     else if (list !== ALL) setList(ALL, NONE, id);
@@ -526,37 +587,6 @@ body.addEventListener('click', (e) => {
     play();
   }
 });
-body.addEventListener('input', (e) => { if (e.target.id === 'search') { query = e.target.value; paintThemes(); } });
-body.addEventListener('keydown', (e) => { if (e.target.id === 'search' && e.key === 'Enter') e.target.blur(); }); // puts the keyboard away
-
-/* Pull the sheet down to close it: from the title bar, or from the list when it is at the top. */
-let pull = null;
-sheet.addEventListener('touchstart', (e) => {
-  const t = e.touches[0];
-  pull = e.touches.length === 1 && (!body.contains(e.target) || body.scrollTop <= 0) && e.target.id !== 'search'
-    ? { x: t.clientX, y: t.clientY, at: e.timeStamp, dy: 0, on: false } : null;
-}, { passive: true });
-sheet.addEventListener('touchmove', (e) => {
-  if (!pull) return;
-  const dy = e.touches[0].clientY - pull.y;
-  if (!pull.on && (dy <= Math.abs(e.touches[0].clientX - pull.x) || !e.cancelable)) { pull = null; return; }
-  pull.on = true; pull.dy = Math.max(0, dy);
-  e.preventDefault();
-  sheet.style.transition = 'none';
-  sheet.style.translate = `0 ${pull.dy}px`;
-}, { passive: false });
-const letGo = (e) => {
-  if (pull?.on) {
-    const close = e.type === 'touchend' && (pull.dy > 120 || (pull.dy > 30 && pull.dy / (e.timeStamp - pull.at) > 0.5));
-    sheet.getBoundingClientRect(); // from here it slides on, down or back up
-    sheet.style.transition = sheet.style.translate = '';
-    if (close) sheet.close();
-  }
-  pull = null;
-};
-sheet.addEventListener('touchend', letGo);
-sheet.addEventListener('touchcancel', letGo);
-sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
 sheet.addEventListener('close', () => play());
 
 /* ---------- Start where you left off ---------- */
