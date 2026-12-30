@@ -9,5 +9,6 @@ A swipeable feed of 691 short Dutch A2 clips. Made for Chrome on an iPhone 13.
 - `scripts/situaties/` makes six decks from the Woordenkaart app (restaurant, kledingwinkel, taalles, weer, verhuizen, feest). `decks.mjs` holds the words and sentences, `export.mjs` copies the drawings from the app into `cards.js`, `move.js` makes them move. Use the same three scripts, with `situaties/weer` as the deck name for `audio.mjs`.
 - `src/reels.json` lists the reels in feed order, `src/decks.js` the themes.
 - `src/filter.js` is the Examen filter: level, number of pictures, not watched, saved. It reads `pics` and `hard` from `src/reels.json`.
+- `src/review.js` is Herhalen: watched words come back with the word covered, after 1, 3, 7, 14, 30 and 60 days. A word you did not know starts again at one day. The cover (`.cover` in `src/style.css`) needs the word below 44.7% of the clip, so keep the picture above that line in new decks.
 - `middleware.js` asks for a password. Set `SITE_PASSWORD` in Vercel; without it the site stays locked. Changing it logs every browser out. A login lasts 400 days and starts again on every visit.
-- What you watched and saved stays in the browser (`localStorage`). There is no database.
+- What you watched, saved and reviewed stays in the browser (`localStorage`). There is no database.

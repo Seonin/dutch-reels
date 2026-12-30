@@ -10,5 +10,6 @@ import check from 'lucide-static/icons/check.svg?raw';
 import right from 'lucide-static/icons/chevron-right.svg?raw';
 import up from 'lucide-static/icons/chevron-up.svg?raw';
 import filter from 'lucide-static/icons/sliders-horizontal.svg?raw';
+import again from 'lucide-static/icons/rotate-ccw.svg?raw';
 const clean = (s) => s.slice(s.indexOf('<svg')).replace('<svg', '<svg aria-hidden="true"').trim();
-export const icon = Object.fromEntries(Object.entries({ bookmark, soundOn, soundOff, auto, grid, close, back, play, check, right, up, filter }).map(([k, v]) => [k, clean(v)]));
+export const icon = Object.fromEntries(Object.entries({ bookmark, soundOn, soundOff, auto, grid, close, back, play, check, right, up, filter, again }).map(([k, v]) => [k, clean(v)]));

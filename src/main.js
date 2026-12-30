@@ -6,6 +6,7 @@ import { THEMES, DECKS, themeOf } from './decks.js';
 import { store } from './store.js';
 import { icon } from './icons.js';
 import { GROUPS, EXAM, NONE, isOn, label as filterName, pick, matches } from './filter.js';
+import { plan, grade, due, round, size, upcoming } from './review.js';
 
 const $ = (id) => document.getElementById(id);
 const feed = $('feed'), scrub = $('scrub'), sheet = $('sheet'), body = $('body');
@@ -19,6 +20,7 @@ const SPEEDS = [1, 0.75, 0.5];
 
 let list = ALL;            // the reels in the feed: all of them, or the exam questions that fit the filter
 let filter = NONE;
+let review = null;         // a round of Herhalen: { step: 'ask' | 'shown' | 'moving', missed, total, back }
 let shells = [];
 let current = -1;
 let soundOn = false;       // browsers only allow sound after a tap
@@ -29,20 +31,21 @@ let scrubbing = false;
 /* ---------- Reels: empty shells, filled only near the screen ---------- */
 const shell = (r, i) => {
   const el = document.createElement('article');
-  el.className = `reel t-${r.type}`;
+  el.className = `reel t-${r.type}${review ? ' asking' : ''}`;
   el.dataset.i = i;
-  el.setAttribute('aria-label', `${r.title}, ${DECKS[r.cat]}`);
+  el.setAttribute('aria-label', review ? 'Herhalen' : `${r.title}, ${DECKS[r.cat]}`);
   return el;
 };
 const at = (id) => list.findIndex((r) => r.id === id);
 
 /* Fill the feed with these reels and stand still at one of them. */
-function setList(next, f, id) {
-  list = next; filter = f;
-  store.set('filter', isOn(f) ? f : null);
+function setList(next, f, id, rev = null) {
+  list = next; filter = f; review = rev;
+  if (!review) store.set('filter', isOn(f) ? f : null);
+  feed.classList.toggle('review', !!review);
   for (const v of pool) { v.pause(); v.remove(); v.i = -1; }
   current = -1;
-  shells = list.map(shell);
+  shells = list.map((r, i) => shell(r, i));
   feed.replaceChildren(...shells);
   const i = Math.max(0, at(id));
   go(i);
@@ -51,7 +54,7 @@ function setList(next, f, id) {
 /* Go to any reel. One that is not in the filtered feed turns the filter off. */
 function show(id) {
   const i = at(id);
-  if (i < 0) return setList(ALL, NONE, id);
+  if (i < 0 || review) return setList(ALL, NONE, id);
   go(i);
   activate(i);
 }
@@ -59,7 +62,7 @@ function show(id) {
 const rail = (r) => `
   <div class="rail">
     <button type="button" data-do="save" aria-pressed="${store.isSaved(r.id)}">${icon.bookmark}<span>Bewaar</span></button>
-    <button type="button" data-do="auto" aria-pressed="${store.get('auto')}">${icon.auto}<span>Auto</span></button>
+    ${review ? '' : `<button type="button" data-do="auto" aria-pressed="${store.get('auto')}">${icon.auto}<span>Auto</span></button>`}
     <button type="button" data-do="speed" aria-label="Tempo ${label(store.get('speed'))}"><b>${label(store.get('speed'))}</b><span>Tempo</span></button>
     <button type="button" data-do="sound" aria-pressed="${soundOn}">${soundOn ? icon.soundOn : icon.soundOff}<span>Geluid</span></button>
   </div>`;
@@ -72,6 +75,7 @@ function fill(i) {
     <div class="stage">
       ${r.q ? `<p class="q" hidden>${esc(r.q)}</p>` : ''}
       ${(r.caps || []).map((c) => `<p class="cap" style="--y:${c[3]}%" hidden>${esc(c[2])}</p>`).join('')}
+      ${review ? '<div class="cover"><i></i><strong>Weet je het nog?</strong><p>Kijk naar het plaatje. Zeg het woord hardop.</p></div>' : ''}
       <div class="wait" aria-hidden="true"></div>
       <div class="flash" aria-hidden="true">${icon.play}</div>
       <div class="oops" hidden><p>Deze reel laadt niet. Controleer je internet.</p><button type="button" data-do="retry">Opnieuw</button></div>
@@ -105,7 +109,7 @@ function mount(v, i) {
   fill(i);
   v.i = i;
   shells[i].querySelector('.stage').prepend(v);
-  v.setAttribute('aria-label', r.title);
+  v.setAttribute('aria-label', review ? 'Plaatje' : r.title); // the title is the answer
   v.src = src(r);
   v.load();
   v.defaultPlaybackRate = v.playbackRate = store.get('speed');
@@ -122,7 +126,7 @@ function stagePool() {
 
 async function play(v = player()) {
   if (!v || held) return state(v ?? {}, 'paused', true);
-  v.muted = !soundOn;
+  v.muted = !soundOn || covered(); // the voice says the word, so the picture moves without sound first
   v.playbackRate = store.get('speed');
   try { await v.play(); }
   catch (e) {
@@ -144,11 +148,12 @@ function activate(i) {
   oops(i, false);
   shells.forEach((el, n) => { if (Math.abs(n - i) < 5) el.inert = n !== i; });
   const r = list[i], theme = themeOf(r.cat);
-  store.visit(r.id, theme.id);
-  history.replaceState(null, '', `#${r.id}`);
+  // A round leaves your place in the feed alone.
+  if (review) review.step = 'ask';
+  else { store.visit(r.id, theme.id); history.replaceState(null, '', `#${r.id}`); }
   footer(r);
   for (const t of $('tabs').children) {
-    const on = t.dataset.theme === theme.id;
+    const on = !review && t.dataset.theme === theme.id;
     if (on && t.getAttribute('aria-current') !== 'true') $('tabs').scrollTo({ left: t.offsetLeft - 60, behavior: calm.matches ? 'auto' : 'smooth' });
     t.setAttribute('aria-current', on);
   }
@@ -167,13 +172,14 @@ function paint(t) {
   if (q) q.hidden = !(t >= r.qt[0] && t <= r.qt[1]);
   el.querySelectorAll('.cap').forEach((c, n) => { c.hidden = !(t >= r.caps[n][0] && t < r.caps[n][1]); });
 }
+const see = (id) => { if (!store.isSeen(id)) { store.see(id); plan(id); } };
 function tick(v) {
   paint(v.currentTime);
-  if (v.currentTime > list[current].dur * 0.8) store.see(list[current].id);
+  if (v.currentTime > list[current].dur * 0.8) see(list[current].id);
 }
 function ended(v) {
-  store.see(list[current].id);
-  if (store.get('auto') && !sheet.open && current < list.length - 1) return go(current + 1, true);
+  see(list[current].id);
+  if (store.get('auto') && !review && !sheet.open && current < list.length - 1) return go(current + 1, true);
   v.currentTime = 0;
   play(v);
 }
@@ -192,14 +198,14 @@ feed.addEventListener('scroll', () => {
   raf ||= requestAnimationFrame(() => { raf = 0; activate(Math.round(feed.scrollTop / feed.clientHeight)); });
 }, { passive: true });
 new ResizeObserver(() => { if (current >= 0) go(current); }).observe(feed);
-document.addEventListener('visibilitychange', () => { document.hidden ? player()?.pause() : !sheet.open && play(); });
+document.addEventListener('visibilitychange', () => { document.hidden ? player()?.pause() : !sheet.open && play(); ready(); });
 
 /* ---------- Taps ---------- */
 function setSound(on) {
   soundOn = on;
   const v = player();
   if (v) v.muted = !on;
-  $('sound').hidden = on || muteChosen;
+  $('sound').hidden = on || muteChosen || !!review;
   document.querySelectorAll('[data-do=sound]').forEach((b) => {
     b.setAttribute('aria-pressed', on);
     b.querySelector('svg').outerHTML = on ? icon.soundOn : icon.soundOff;
@@ -247,6 +253,7 @@ feed.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) return actions[b.dataset.do]?.();
   if (!e.target.closest('.stage')) return;
+  if (covered()) return reveal();
   // The first tap turns the sound on, right away: the phone only allows it during the tap itself.
   if (!soundOn && !muteChosen) return unlockSound();
   if (tapTimer) { // double tap saves, like on Instagram
@@ -261,7 +268,8 @@ $('sound').innerHTML = `${icon.soundOff}<span>Geluid aan</span>`;
 $('sound').addEventListener('click', unlockSound);
 document.addEventListener('keydown', (e) => {
   if (sheet.open || e.target.closest('button,input')) return;
-  if (e.key === ' ') { e.preventDefault(); toggle(); }
+  if (e.key === ' ') { e.preventDefault(); covered() ? reveal() : toggle(); }
+  if (review) return; // a round only moves on with an answer
   if (e.key === 'ArrowDown') { e.preventDefault(); go(Math.min(current + 1, list.length - 1), true); }
   if (e.key === 'ArrowUp') { e.preventDefault(); go(Math.max(current - 1, 0), true); }
 });
@@ -273,7 +281,58 @@ function toast(t) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
 
+/* ---------- Herhalen: see the picture, say the word, then check ---------- */
+const words = (n) => `${n} ${n === 1 ? 'woord' : 'woorden'}`;
+const covered = () => !!review && review.step !== 'shown';
+function startReview() {
+  const next = round();
+  if (next.length) setList(next, NONE, next[0].id, { step: 'ask', missed: new Set(), total: next.length, back: { list, filter, id: list[current].id } });
+}
+/* Back to the feed as it was before the round. */
+function stopReview() {
+  const { back } = review;
+  setList(back.list, back.filter, back.id);
+}
+function reveal() {
+  if (review?.step !== 'ask') return;
+  review.step = 'shown';
+  shells[current].classList.remove('asking');
+  const v = player();
+  if (v.readyState) v.currentTime = 0;
+  held = false;
+  footer(list[current]);
+  $('knew').focus({ preventScroll: true });
+  if (!soundOn && !muteChosen) unlockSound(); else play();
+}
+function answer(knew) {
+  if (review?.step !== 'shown') return;
+  review.step = 'moving';
+  player()?.pause();
+  const r = list[current];
+  // Only the first answer counts. A word you missed also comes back at the end of this round.
+  if (!review.missed.has(r.id)) grade(r.id, knew);
+  if (!knew) {
+    review.missed.add(r.id);
+    list.push(r);
+    shells.push(shell(r, list.length - 1));
+    feed.append(shells.at(-1));
+  }
+  if (current < list.length - 1) { go(current + 1, true); return $('reveal').focus({ preventScroll: true }); }
+  const { missed, total } = review;
+  stopReview();
+  openSheet('klaar', { missed: [...missed], total });
+}
+$('reveal').addEventListener('click', reveal);
+$('knew').addEventListener('click', () => answer(true));
+$('missed').addEventListener('click', () => answer(false));
+
 /* ---------- Header and footer ---------- */
+/* A dot on the menu button: there are words to review. */
+function ready() {
+  const n = due().length;
+  $('open').classList.toggle('due', n > 0);
+  $('open').setAttribute('aria-label', n ? `Alle thema's, ${words(n)} om te herhalen` : 'Alle thema\'s');
+}
 $('open').innerHTML = icon.grid;
 $('back').innerHTML = icon.back;
 $('close').innerHTML = icon.close;
@@ -290,6 +349,15 @@ $('tabs').addEventListener('click', (e) => {
   go(at(here || !byId.has(last) ? start : last));
 });
 function footer(r) {
+  ready();
+  $('reveal').hidden = !covered();
+  $('knew').hidden = $('missed').hidden = !review || covered();
+  $('sound').hidden = soundOn || muteChosen || !!review;
+  if (review) {
+    $('filter').hidden = true;
+    $('now').innerHTML = `<span><strong>Herhalen</strong><small>${current + 1} van ${list.length}</small></span>`;
+    return;
+  }
   const where = r.nr ? `${r.section}: ${r.nr} van ${r.of}`
     : { intro: 'Begin', einde: 'Einde', oefenen: `${r.section}: oefenen` }[r.type] || r.section || r.title;
   const on = isOn(filter);
@@ -306,11 +374,29 @@ const card = (r) => `<li><button type="button" class="tile t-${r.type}${r.hard &
   <img src="${thumb(r)}" alt="" width="240" height="340" loading="lazy" decoding="async">
   <span>${esc(r.title)}</span>${store.isSeen(r.id) ? `<i>${icon.check}<b class="sr">bekeken</b></i>` : ''}</button></li>`;
 
+function reviewBlock() {
+  if (review) return '<p>Je bent aan het herhalen.</p><div class="starts"><button type="button" class="start alt" data-stop>Stop met herhalen</button></div>';
+  const n = due().length, next = upcoming();
+  if (n) return `<p>Je ziet het plaatje en zegt zelf het woord. Er ${n === 1 ? 'staat' : 'staan'} ${words(n)} klaar.</p>
+    <div class="starts"><button type="button" class="start" data-review>${icon.again}Herhaal ${words(size(n))}</button></div>`;
+  if (next) return `<p>Klaar voor vandaag. ${next.days === 1 ? 'Morgen' : `Over ${next.days} dagen`} ${next.n === 1 ? 'komt' : 'komen'} er ${words(next.n)} terug.</p>`;
+  return '<p>Bekijk eerst een paar woorden. Morgen kun je ze hier herhalen.</p>';
+}
+function showDone({ missed, total }) {
+  $('sheet-title').textContent = 'Klaar';
+  $('back').hidden = false;
+  const n = due().length;
+  body.innerHTML = `<section class="review"><p>Je wist ${total - missed.length} van de ${words(total)}.</p>
+    <div class="starts">${n ? `<button type="button" class="start" data-review>${icon.again}Herhaal nog ${words(size(n))}</button>` : ''}
+    <button type="button" class="start${n ? ' alt' : ''}" data-close>Verder kijken</button></div></section>
+    ${missed.length ? `<section><h3>Deze komen morgen terug</h3><ul class="grid">${missed.map((id) => card(byId.get(id))).join('')}</ul></section>` : ''}`;
+  body.scrollTop = 0;
+}
 function showThemes() {
   $('sheet-title').textContent = 'Thema\'s';
   $('back').hidden = true;
   const saved = store.saved().filter((id) => byId.has(id));
-  body.innerHTML = `${THEMES.map((t) => `<section><div class="head"><h3>${t.name}</h3>${t.id === 'examen' ? `<button type="button" class="small" data-filter>${icon.filter}Filter</button>` : ''}</div><ul class="decks">${t.decks.map((d) => {
+  body.innerHTML = `<section class="review"><h3>Herhalen</h3>${reviewBlock()}</section>${THEMES.map((t) => `<section><div class="head"><h3>${t.name}</h3>${t.id === 'examen' ? `<button type="button" class="small" data-filter>${icon.filter}Filter</button>` : ''}</div><ul class="decks">${t.decks.map((d) => {
     const all = inDeck(d), n = all.filter((r) => store.isSeen(r.id)).length;
     return `<li><button type="button" data-deck="${d}">
       <img src="${thumb(all[0])}" alt="" width="240" height="340" decoding="async" class="${t.id === 'thuis' || t.id === 'op-pad' || t.id === 'werk-en-school' ? '' : 'mid'}">
@@ -362,19 +448,25 @@ function paintFilter() {
 /* Without a filter the feed is simply the whole site again. */
 const apply = (id) => (isOn(draft) ? setList(matches(draft), draft, id) : show(id));
 
-function openSheet(deck) {
-  if (deck === 'filter') { draft = filter; showFilter(); } else if (deck) showDeck(deck); else showThemes();
+function openSheet(deck, result) {
+  if (result) showDone(result); else if (deck === 'filter') { draft = filter; showFilter(); } else if (deck) showDeck(deck); else showThemes();
   player()?.pause();
   sheet.showModal();
-  if (deck && deck !== 'filter') body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  if (deck && deck !== 'filter' && !result) body.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 $('open').addEventListener('click', () => openSheet());
-$('now').addEventListener('click', () => openSheet(isOn(filter) ? 'filter' : list[current].cat));
+$('now').addEventListener('click', () => openSheet(review ? undefined : isOn(filter) ? 'filter' : list[current].cat));
 $('filter').innerHTML = `${icon.filter}<span>Filter</span>`;
 $('filter').addEventListener('click', () => openSheet('filter'));
 $('back').addEventListener('click', () => { showThemes(); $('sheet-title').focus(); });
 body.addEventListener('click', (e) => {
   const b = e.target.closest('button');
+  if (b?.dataset.close !== undefined) return sheet.close();
+  if (b?.dataset.review !== undefined || b?.dataset.stop !== undefined) {
+    sheet.close();
+    held = false;
+    return review ? stopReview() : startReview();
+  }
   if (b?.dataset.deck) { showDeck(b.dataset.deck); $('sheet-title').focus(); }
   if (b?.dataset.filter !== undefined) { draft = filter; showFilter(); $('sheet-title').focus(); }
   if (b?.dataset.pick) { draft = pick(draft, b.dataset.pick, b.dataset.value); paintFilter(); }

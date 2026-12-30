@@ -30,6 +30,7 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 /* ---- Top: themes ---- */
 .top { position: fixed; inset: 0 0 auto; z-index: 2; height: var(--top); padding-top: env(safe-area-inset-top); display: flex; background: var(--paper); }
 .menu { width: 52px; height: 48px; display: grid; place-items: center; flex: none; }
+.menu.due { position: relative; &::after { content: ''; position: absolute; top: 9px; right: 10px; width: 11px; height: 11px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 2px var(--paper); } }
 .tabs {
   display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding-right: 16px;
   mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 28px), transparent);
@@ -58,6 +59,17 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 .t-uitleg .cap, .t-intro .cap { inset-inline-end: 18cqw; }
 .t-verhaal .cap { font-size: 4.1cqw; line-height: 1.25; }
 .t-oefenen .q { padding-top: 2.4cqw; }
+
+/* Herhalen: a sheet of paper over the word. In every word clip the picture ends at 45% and the word starts below it. */
+.feed.review { overflow: hidden; }
+.cover {
+  position: absolute; inset: 44.7% 0 0; padding: 5cqw 5cqw 0; background: var(--paper); visibility: hidden;
+  & i { display: block; width: 58cqw; height: 15cqw; border: 2px dashed var(--soft); rotate: -1deg; }
+  & strong { display: block; margin-top: 6cqw; font: 400 7.4cqw/1.1 'Anton', sans-serif; text-transform: uppercase; }
+  & p { margin-top: 2cqw; font-size: 4.6cqw; font-weight: 550; line-height: 1.32; }
+  .asking & { visibility: visible; }
+}
+.asking :is(.rail, .flash) { display: none; }
 
 /* Loading, paused, failed */
 .wait { position: absolute; left: 50%; top: 40%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--orange); opacity: 0; }
@@ -105,7 +117,8 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
   background: var(--ink); color: var(--card);
   &:active { scale: 0.96; }
 }
-.filter {
+.act:is(#reveal, #missed, #knew) { padding: 0 16px; }
+.filter, .line {
   background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink);
   &.on { background: var(--orange); }
   &:has(+ .sound:not([hidden])) { width: 44px; padding: 0; justify-content: center; & span { display: none; } }
@@ -144,6 +157,8 @@ svg { display: block; width: 24px; height: 24px; flex: none; }
 }
 .head { display: flex; align-items: end; justify-content: space-between; }
 .small { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 4px; margin-top: 8px; font-size: 15px; font-weight: 700; & svg { width: 18px; height: 18px; } }
+.review .start svg { fill: none; }
+.review > p:first-child { margin-top: 18px; }
 .starts { display: flex; gap: 10px; margin-top: 16px; }
 .picks h3 { margin: 18px 0 8px; }
 .chips {
