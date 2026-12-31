@@ -3,9 +3,10 @@ const JAFAR = (t) => mens({ ...WIE.man3, beard: 0, legs: 'none', shirt: C.orange
 reel({
   title: 'Te laat op het werk',
   q: 'Jafar komt te laat op zijn werk. Wat is er gebeurd? En wat moet hij doen?',
-  a: 'Jafar *heeft* lang in de file gestaan,|_want_ er *is* een ongeluk gebeurd.|Hij *moet* zijn manager bellen|en zeggen dat hij een half uur later *komt*.|_Morgen_ *moet* hij eerder vertrekken.',
+  a: 'Jafar *heeft* lang in de file gestaan,|_want_ er *is* een ongeluk gebeurd.|Hij *moet* zijn manager bellen|en zeggen dat hij een half uur later *komt*.|Morgen *moet* hij eerder vertrekken.',
   hint: ['Jafar heeft …', 'Hij moet …'],
   pics: 1,
+  say: { manager: 'mennedzjer' },
   see: ['Jafar in his car in a traffic jam, thinks of the time, an accident further on'],
   scenes: [
     (t) => buiten(C.sky, '#8dbb73', 152) + weg(180, 440) + [0, 1, 2, 3].map((i) => flat(20 + i * 230, 308, 120, 10, '#fff')).join('')

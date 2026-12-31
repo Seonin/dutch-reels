@@ -1,9 +1,9 @@
 const visbord = (t) => [0, 1, 2].map((i) => ln(`M${-34 + i * 32} ${-44 + 3 * Math.sin(t * 3 + i)}q-9-12 0-24t0-20`, '#fff', 6)).join('') + ov(0, 0, 104, 26, C.paper) + path('M-78-8q38-38 84-8l28-20l-4 28l8 18l-32-10q-44 22-84-8z', '#d98f5a') + circ(-56, -10, 4, INK, '') + ln('M-26-22q8 12 0 26', INK, 4) + circ(52, -8, 12, C.green) + circ(70, -10, 12, C.green) + circ(62, -22, 12, C.green) + path('M34 8l38 2l-4 8l-34-2z', C.orange);
 reel({
-  title: 'De ober brengt het eten',
+  title: 'Een ober aan het werk',
   q: 'Wat doet de ober? Wat vindt u daarvan?',
   a: 'De ober *brengt* een bord met vis en groente|naar de gast.|Ik *vind* dat knap,|_want_ hij *moet* de hele dag lopen|en altijd vriendelijk blijven.|Dat *lijkt* me zwaar werk.',
-  hint: ['De ober brengt …', 'Ik vind dat …', 'want …'],
+  hint: ['De ober …', 'Ik vind dat …', 'want …'],
   pics: 1,
   see: ['a waiter brings a plate with fish and vegetables to a guest at a table'],
   scenes: [

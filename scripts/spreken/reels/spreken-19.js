@@ -4,6 +4,7 @@ reel({
   a: 'Na mijn cursus *wil* ik weer werken als manager,|_want_ ik *houd* niet van studeren.|Ik *wil* liever geld verdienen|en met collega’s samenwerken.',
   hint: ['Na mijn cursus wil ik …', 'want …', 'Ik wil liever …'],
   pics: 0,
+  say: { manager: 'mennedzjer' },
   see: ['a manager explains a plan on a board to three colleagues at a table'],
   scenes: [
     (t) => muur('#dfe6dc', '#a08a72', 480)

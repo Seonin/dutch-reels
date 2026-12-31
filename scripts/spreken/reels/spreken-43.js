@@ -2,7 +2,7 @@ reel({
   title: 'Een jongen bij de tandarts',
   q: 'Wat doet de tandarts? Wat vindt u daarvan?',
   a: 'De tandarts *controleert* de tanden en kiezen|van een jongen.|Ik *vind* dat goed,|_want_ zo *vindt* ze problemen op tijd.|Kinderen *moeten* twee keer per jaar|naar de tandarts gaan.',
-  hint: ['De tandarts controleert …', 'Ik vind dat …', 'want …'],
+  hint: ['De tandarts …', 'Ik vind dat …', 'want …'],
   pics: 1,
   see: ['a dentist with a small mirror checks the teeth of a boy who lies in the chair'],
   scenes: [

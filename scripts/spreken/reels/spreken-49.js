@@ -1,8 +1,9 @@
 reel({
-  title: 'Een video maken',
+  title: 'Een man met een camera',
   q: 'Wat doet de man? Waarom doet hij dat, denkt u?',
   a: 'De man *rent* over straat|en *filmt* een vrouw op een skateboard.|Ik *denk* dat hij een video voor YouTube *maakt*,|_want_ hij *heeft* een goede camera bij zich.',
-  hint: ['De man filmt …', 'Ik denk dat …', 'want …'],
+  hint: ['De man …', 'Ik denk dat …', 'want …'],
+  say: { skateboard: 'skeetbord' },
   pics: 1,
   see: ['a man runs with a camera and films a woman on a skateboard'],
   scenes: [

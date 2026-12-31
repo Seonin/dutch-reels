@@ -28,9 +28,9 @@ reel({
         + path('M-10 48l-150 110h90l200-110z', C.blue), -4),
     (t) => flat(0, 0, 860, 620, C.sky) + zon(700, 100, t, 46) + flat(0, 176, 860, 130, '#5f9fc0') + [0, 1, 2].map((i) => ln(`M${90 + i * 290 + 14 * Math.sin(t + i)} ${204 + i * 18}h90`, '#fff')).join('')
       + path(`M0 ${284 + 4 * Math.sin(t * 1.4)}q110-18 215 0t215 0t215 0t215 0V620H0z`, '#fff', '') + path('M0 296q110-18 215 0t215 0t215 0t215 0V620H0z', '#ecd6a2', '')
-      + zet(150, 360, 1.05, ding.parasol(C.red))
-      + ligt(470, 366, 1.34, { ...KIND, mouth: 'lach', arm: [40, 96] }, C.green, 6 * Math.sin(t * 2.4))
-      + ligt(216, 560, 1.28, { ...MA, arm: [38, 104] }, C.red, 5 * Math.sin(t * 1.6))
-      + ligt(636, 560, 1.28, { ...PA, arm: [38, 104] }, C.blue, 5 * Math.sin(t * 1.6 + 2)),
+      + zet(168, 366, 0.8, ding.parasol(C.red))
+      + ligt(486, 346, 1.24, { ...KIND, mouth: 'lach', arm: [40, 96] }, C.green, 6 * Math.sin(t * 2.4))
+      + ligt(256, 548, 1.12, { ...MA, arm: [38, 104] }, C.red, 5 * Math.sin(t * 1.6))
+      + ligt(640, 548, 1.12, { ...PA, arm: [38, 104] }, C.blue, 5 * Math.sin(t * 1.6 + 2)),
   ],
 });

@@ -1,8 +1,8 @@
 reel({
-  title: 'Het wiel repareren',
+  title: 'Een kapot wiel',
   q: 'Wat doet de man? Wat vindt u daarvan?',
   a: 'De man *repareert* het wiel van zijn fiets.|Ik *vind* dat handig,|_want_ dan *hoeft* hij niet naar de fietsenmaker.|Zo *bespaart* hij geld.',
-  hint: ['De man repareert …', 'Ik vind dat …', 'want …'],
+  hint: ['De man …', 'Ik vind dat …', 'want …'],
   pics: 1,
   see: ['a man kneels at his bike, which stands upside down, and repairs the wheel with a spanner'],
   scenes: [
