@@ -31,6 +31,7 @@ export const DECKS = {
 export const COVER = {
   'drie-plaatjes': 'drie-plaatjes-03', 'mogelijke-vragen': 'mogelijke-vragen-07', 'moeilijke-vragen': 'moeilijke-vragen-01',
   'wat-vindt-u': 'wat-vindt-u-05', scheidbaar: 'scheidbaar-05', 'meer-werkwoorden': 'meer-werkwoorden-01',
+  spreken: 'spreken-10',
 };
 export const themeOf = (deck) => THEMES.find((t) => t.decks.includes(deck));
 /* Every deck is a line with its own number; the theme gives the colour (see [data-line] in style.css). */
