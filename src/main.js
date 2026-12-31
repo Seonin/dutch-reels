@@ -405,6 +405,7 @@ const title = (html, back = '') => {
 
 const deckRow = (d) => {
   const all = inDeck(d), seen = all.filter((r) => store.isSeen(r.id)).length, here = d === list[current].cat;
+  if (!all.length) return ''; // its clips are not made yet
   return `<li data-line="${themeOf(d).id}"><button type="button" data-deck="${d}"${here ? ' aria-current="true"' : ''}>${nr(d)}
     <strong>${DECKS[d]}</strong><small>${seen === all.length ? 'Alles bekeken' : seen ? `${seen} van ${all.length} bekeken` : `${all.length} reels`}${here ? '<em>Je bent hier</em>' : ''}</small>
     ${deckTrack(d)}
@@ -442,7 +443,7 @@ const TITLES = ALL.filter((r) => LIST.has(r.type)).map((r) => [plain(r.title), r
 function paintSearch(query) {
   const parts = query.split(/\s+/), all = (t) => parts.every((p) => t.includes(p));
   const starts = (t) => t.split(/[^a-z0-9]+/).some((w) => w.startsWith(parts[0]));
-  const decks = Object.keys(DECKS).filter((d) => all(plain(DECKS[d])));
+  const decks = Object.keys(DECKS).filter((d) => inDeck(d).length && all(plain(DECKS[d])));
   const hits = TITLES.filter(([t]) => all(t)).sort((a, b) => starts(b[0]) - starts(a[0])).map(([, r]) => r);
   const n = hits.length;
   body.innerHTML = `${decks.length ? `<ul class="lines">${decks.map(deckRow).join('')}</ul>` : ''}

@@ -1,0 +1,47 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><title>Spreken oefenen</title>
+<style>
+@font-face { font-family: Anton; src: url(../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2); }
+@font-face { font-family: 'Archivo Variable'; font-weight: 100 900; src: url(../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2); }
+* { box-sizing: border-box; margin: 0; }
+body { background: #eae1ca; color: #2b211c; overflow: hidden; font: 650 52px/1.28 'Archivo Variable'; }
+#f { position: absolute; inset: 0; overflow: hidden; }
+.abs { position: absolute; }
+.an { font-family: Anton; font-weight: 400; text-transform: uppercase; line-height: 1.12; }
+.dots { position: absolute; background: radial-gradient(#e5531766 28%, transparent 30%) 0 0/15px 15px; }
+.dots.k { background-image: radial-gradient(#2b211c33 28%, transparent 30%); }
+.card { position: absolute; background: #fbf8ee; padding: 13px; box-shadow: 0 7px 18px #2b211c44; }
+.card.s { padding: 8px; }
+.card svg { display: block; width: 100%; height: 100%; }
+.card.on { outline: 9px solid #e55317; }
+.card.off { filter: grayscale(.75) opacity(.55); }
+.card.tv { background: #1d1713; padding: 20px 20px 52px; }
+.tv i { position: absolute; left: 26px; right: 26px; bottom: 21px; height: 9px; border-radius: 5px; background: #57504a; overflow: hidden; }
+.tv i b { display: block; height: 100%; background: #e55317; }
+.tape { position: absolute; left: 50%; top: -20px; width: 150px; height: 38px; margin-left: -75px; background: #edc46fdd; transform: rotate(-2deg); }
+.s .tape { width: 100px; height: 28px; margin-left: -50px; top: -15px; }
+.dot { position: absolute; left: -22px; top: -22px; width: 58px; height: 58px; border-radius: 50%; background: #2b211c; color: #fff; border: 4px solid #eae1ca; text-align: center; font: 400 34px/48px Anton; } .on .dot { background: #e55317; }
+.badge { position: absolute; font-size: 46px; padding: 3px 20px 5px; transform: rotate(2deg); right: 44px; top: 28px; }
+.badge.o { border: 5px solid #e55317; color: #e55317; background: #eae1ca; } .badge.f { background: #e55317; color: #fff; border: 5px solid #e55317; }
+.nr { display: inline-block; background: #2b211c; color: #eae1ca; padding: 3px 18px 5px; margin-right: 18px; transform: rotate(-2deg); }
+.topic { position: absolute; left: 44px; top: 28px; font-size: 46px; white-space: nowrap; }
+.q { font-weight: 750; text-wrap: pretty; } .q.s { font-weight: 600; color: #6f6455; }
+.rule { width: 120px; height: 8px; background: #e55317; margin: 22px 0 18px; }
+.a { font-weight: 700; line-height: 1.3; } .a p { text-wrap: pretty; margin-bottom: .3em; }
+.v { color: #d1470f; } .u { background: linear-gradient(#f2c03c, #f2c03c) 0 88%/100% 24% no-repeat; }
+.chips { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 24px; }
+.chip { background: #fbf8ee; padding: 12px 26px; box-shadow: 0 4px 10px #2b211c33; font-size: 46px; font-weight: 700; }
+.start { font-size: 60px; text-transform: none; }
+.bar { position: absolute; left: 44px; top: 1410px; width: 800px; display: flex; align-items: center; gap: 22px; }
+.bar em { font-style: normal; font-size: 48px; background: #e55317; color: #fff; padding: 3px 20px 5px; transform: rotate(-2deg); flex: none; }
+.bar i { flex: 1; height: 20px; border: 4px solid #2b211c; border-radius: 12px; background: #fbf8ee; overflow: hidden; } .bar i b { display: block; height: 100%; background: #e55317; }
+.bar strong { font-size: 56px; width: 60px; text-align: center; }
+/* The buttons of the site lie over the clip on the right, from 890 down: running text keeps clear of them. */
+.rail1 { float: right; width: 0; } .rail2 { float: right; clear: right; width: 132px; height: 610px; }
+</style>
+<svg width="0" height="0" style="position:absolute"><filter id="cut" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feComponentTransfer result="e"><feFuncA type="linear" slope="26" intercept="-1.6"/></feComponentTransfer>
+<feFlood flood-color="#fff"/><feComposite in2="e" operator="in" result="w"/>
+<feGaussianBlur in="e" stdDeviation="4"/><feOffset dx="2" dy="6"/><feComponentTransfer result="s"><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+<feFlood flood-color="#2b211c"/><feComposite in2="s" operator="in" result="d"/>
+<feMerge><feMergeNode in="d"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge></filter></svg>
+<div id="f"></div><script src="../wat-vindt-u/art.js"></script><script src="../meer-werkwoorden/scenes.js"></script><script src="kit.js"></script><script src="film.js"></script>

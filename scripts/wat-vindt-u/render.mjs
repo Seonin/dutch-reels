@@ -1,8 +1,9 @@
-// Step 2: photograph the film frame by frame in headless Chrome. Run with: node --experimental-websocket render.mjs OUT land|port [from to] (seconds, for one part) or [--stills t1,t2]
+// Step 2: photograph the film frame by frame in headless Chrome. Run with: node --experimental-websocket render.mjs OUT land|port [from to] (seconds, for one part) or [--stills t1,t2]. CHROME is the path of the browser, WORKERS the number of browsers.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-const [OUT, L, ...rest] = process.argv.slice(2), FPS = 12.5, WORKERS = 3;
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const [OUT, L, ...rest] = process.argv.slice(2), FPS = 12.5, WORKERS = +process.env.WORKERS || 3;
 const T = JSON.parse(readFileSync(`${OUT}/timeline.json`)), size = L === 'land' ? [1920, 1080] : [1080, 1530];
 const stills = rest[0] === '--stills' ? rest[1].split(',').map(Number) : null;
 const dir = `${OUT}/${stills ? 'stills' : 'frames'}-${L}`; mkdirSync(dir, { recursive: true });
@@ -12,7 +13,7 @@ const url = new URL(`../${T.film || T.deck}/film.html`, import.meta.url).href, n
 async function worker(list) {
   if (!list.length) return;
   const prof = mkdtempSync(`${tmpdir()}/film-`);
-  const ch = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--allow-file-access-from-files', '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const ch = spawn(CHROME, ['--headless=new', ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--allow-file-access-from-files', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const gone = new Promise((r) => ch.on('exit', r));
   try {
     const ws0 = await new Promise((ok, no) => { let s = ''; ch.stderr.on('data', (d) => { s += d; const m = s.match(/ws:\/\/\S+/); if (m) ok(m[0]); }); ch.on('exit', () => no(new Error('Chrome stopped: ' + s))); });

@@ -2,7 +2,7 @@ export const THEMES = [
   { id: 'thuis', name: 'Thuis', decks: ['keuken', 'huis', 'verhuizen', 'feest'] },
   { id: 'op-pad', name: 'Op pad', decks: ['supermarkt', 'kledingwinkel', 'restaurant', 'dokter', 'station', 'weer'] },
   { id: 'werk-en-school', name: 'Werk en school', decks: ['werk', 'school', 'taalles'] },
-  { id: 'examen', name: 'Examen', decks: ['drie-plaatjes', 'mogelijke-vragen', 'moeilijke-vragen', 'wat-vindt-u'] },
+  { id: 'examen', name: 'Examen', decks: ['drie-plaatjes', 'mogelijke-vragen', 'moeilijke-vragen', 'wat-vindt-u', 'spreken'] },
   { id: 'werkwoorden', name: 'Werkwoorden', decks: ['scheidbaar', 'meer-werkwoorden'] },
 ];
 export const DECKS = {
@@ -25,6 +25,7 @@ export const DECKS = {
   'wat-vindt-u': 'Wat vindt u? Waarom?',
   scheidbaar: 'Scheidbare werkwoorden',
   'meer-werkwoorden': 'Meer werkwoorden',
+  spreken: 'Spreken oefenen',
 };
 /* The reel whose picture stands for a deck, where the first one has only words. */
 export const COVER = {
