@@ -4,14 +4,16 @@ reel({
   a: 'Ik *krijg* mijn pakket liever thuis,|_want_ dan *hoef* ik niet naar het afhaalpunt te gaan.|Vooral grote pakketten *zijn* zwaar,|en ik *heb* geen auto.|Ik *werk* vaak thuis,|_dus_ ik *kan* zelf de deur opendoen voor de bezorger.',
   hint: ['Ik krijg …', 'want …', 'dus …'],
   pics: 2, kies: 1,
-  see: ['a parcel is delivered at home', 'people in a queue at a pick-up point'],
+  see: ['a woman opens the door of her house, a man brings a big parcel', 'people with a phone wait in a queue at a pick-up point full of parcels'],
   scenes: [
-    (t) => muur('#efe2d3', '#b98a5a') + zet(700, 190, 1, rect(-80, -60, 160, 120, C.paper) + circ(-30, -20, 15, C.yellow) + path('M-70 50q40-60 80-20q30-30 60 20z', C.green)) + ding.deur(300, 478, 1.24, C.teal, 1)
-      + zet(330, 540, 1.1, wie('vrouw', { arm: 'geef', mouth: 'lach' }))
-      + spiegel(560, 552, 1.14, wie('man2', { hoed: 'pet', kleur: C.orange, shirt: C.orange, arm: 'geef', arm2: 'geef', vast: g(6, -6 + 3 * Math.sin(t * 3), 1.1, ding.pakje()) })),
-    (t) => decor.winkel(t)
-      + zet(640, 520, 1, ding.toonbank(300)) + zet(700, 356, 0.8, ding.pakje()) + zet(590, 362, 0.62, ding.pakje())
-      + [['man3', 0], ['vrouw2', 1], ['opa', 2], ['vrouw3', 3]].map(([n, i]) => zet(90 + i * 122, 560, 0.98, wie(n, { arm: i === 1 ? 'kijk' : 'rust', vast: i === 1 ? ding.telefoon() : '', mouth: 'flat', brow: i % 2, step: 3 * Math.sin(t * 2 + i) }))).join('')
-      + zet(430, 66, 0.8, ding.klok(17, 30)),
+    (t) => flat(0, 0, 860, 620, '#b9694a') + [...Array(12)].map((_, r) => [...Array(7)].map((_, i) => ln(`M${i * 140 + (r % 2) * 70 - 20} ${24 + r * 40}h52`, '#a2573a', 6)).join('')).join('') + flat(0, 480, 860, 140, '#c9bfae') + ln('M0 480H860')
+      + cut(rect(612, 130, 200, 190, C.paper, 4) + rect(628, 146, 168, 158, C.sky) + ln('M712 146v158')) + cut(rect(600, 316, 224, 18, C.paper, 4))
+      + ding.deur(300, 494, 1.32, C.teal, 1) + zet(424, 160, 1, rect(-26, -24, 52, 48, C.navy, 6) + tekst(0, 13, '12', 34, '#fff'))
+      + zet(300, 520, 1.16, wie('vrouw', { arm: [80, 46], arm2: [86, 66], mouth: 'lach' })) + zet(300, 536, 1, rect(-130, -14, 260, 26, '#8d8377', 4))
+      + spiegel(608, 566, 1.26, wie('man2', { hoed: 'pet', kleur: C.orange, shirt: C.orange, arm: [88, 66 + 3 * Math.sin(t * 3)], arm2: [92, 10 + 3 * Math.sin(t * 3)], vast: g(5, 28, 1, doos(136, 124)) })),
+    (t) => muur('#dfe3ea', '#c9bfae') + zet(620, 330, 1, rect(-210, -190, 420, 190, '#e7ddc8', 4) + [[-150, 90, 60], [-46, 96, 78], [62, 100, 54], [156, 72, 76]].map(([x, w, h]) => g(x, -96, 1, doos(w, h))).join('') + rect(-210, -98, 420, 10, C.brown) + [[-140, 110, 70], [-20, 100, 58], [100, 110, 76]].map(([x, w, h]) => g(x, 0, 1, doos(w, h))).join(''))
+      + zet(620, 92, 1, rect(-190, -40, 380, 78, C.orange, 8) + tekst(0, 17, 'AFHAALPUNT', 50, '#fff'))
+      + spiegel(700, 540, 1.16, wie('man', { shirt: C.orange, arm: [70, 40] })) + zet(660, 590, 1.2, ding.toonbank(300)) + zet(600, 396, 1, doos(110, 76))
+      + [['opa', 0], ['vrouw3', 1], ['man3', 2]].map(([n, i]) => zet(96 + i * 160, 570, 1.24, wie(n, { arm: i === 1 ? 'kijk' : 'rust', vast: i === 1 ? ding.telefoon() : '', mouth: 'flat', step: 3 * Math.sin(t * 2 + i) }))).join(''),
   ],
 });

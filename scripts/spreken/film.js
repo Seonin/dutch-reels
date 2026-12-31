@@ -4,7 +4,8 @@ const REELS = {}, RAIL = 890, LOW = 1385, W = 864;      // RAIL: from here down 
 const box = (x, y, w, h) => `left:${x}px;top:${y.toFixed(1)}px;width:${w}px;${h ? `height:${h.toFixed(1)}px;` : ''}`;
 const inn = (dt, d = 0.35) => `opacity:${clamp(dt / (d * 0.6)).toFixed(3)};transform:translateY(${(22 * (1 - ease(dt / d))).toFixed(2)}px)`;
 const slap = (dt, r) => `transform:rotate(${(r - 5 * (1 - ease(dt / 0.4))).toFixed(3)}deg) scale(${(1 + 0.13 * (1 - ease(dt / 0.4))).toFixed(4)});opacity:${clamp(dt / 0.12).toFixed(3)};`;
-const mark = (s) => s.replace(/\*(.+?)\*/g, '<span class="v">$1</span>').replace(/_(.+?)_/g, '<span class="u">$1</span>');
+/* "’s nachts" and "plaatje 2" stay on one line. */
+const mark = (s) => s.replace(/’s /g, '’s\u00a0').replace(/ (?=\d)/g, '\u00a0').replace(/\*(.+?)\*/g, '<span class="v">$1</span>').replace(/_(.+?)_/g, '<span class="u">$1</span>');
 const at = (x, y, w, html, css = '') => `<div class="abs" style="${box(x, y, w)}${css}">${html}</div>`;
 const svg = (body, z = 0) => `<svg viewBox="0 0 860 620" preserveAspectRatio="xMidYMid slice"><g transform="translate(430 310) scale(${(1 + 0.035 * clamp(z)).toFixed(4)}) translate(-430 -310)">${body}</g></svg>`;
 const bar = (name, part, end) => `<div class="bar an"><em>${name}</em><i><b style="width:${(100 * clamp(part)).toFixed(1)}%"></b></i>${end || ''}</div>`;
